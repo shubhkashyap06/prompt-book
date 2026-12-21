@@ -4,184 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Promptbook</title>
-<meta name="claude:search" content="Promptbook is a library of detailed AI prompts and starter kits for Class 9–12 students. Students type their name and hobbies once, then copy prompts written like design briefs to build portfolios, websites, browser games, 3D scenes, study tools and toys, and download portfolio starter kits with HTML, CSS and JS files. Warm paper stationery look with a serif headline, typewriter text, ink blue lines and a prompt card that travels down the page.">
-<meta name="description" content="Detailed AI prompts and portfolio starter kits for Class 9–12 students. Copy a prompt, paste it into an AI tool, build something that looks designed.">
+<meta name="claude:search" content="Promptbook is a library of AI prompts shown as 3D books on wooden shelves against a dark green wall. Students pick a book, open it to read the full prompt and copy it in one click, to build portfolios, websites, games, 3D scenes, study tools and toys with AI. Includes a shelf of long professional design briefs. Looks like a bookshelf or library.">
+<meta name="description" content="A shelf of ready-to-paste AI prompts for students. Pick a book, copy the prompt, paste it into any AI tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')}catch(e){}</script>
 </head>
 <body>
-
-<header class="nav"><div class="wrap">
-  <a class="mark" href="#top">Promptbook<b>.</b></a>
-  <a class="l" href="#prompts">Prompts</a>
-  <a class="l" href="#kits">Starter kits</a>
-  <a class="l" href="#guide">Writing guide</a>
-  <a class="btn" href="#prompts">Start</a>
-</div></header>
-
-<!-- The travelling card: one product element that crosses the opening sections -->
-<div class="traveller" id="traveller" aria-hidden="true">
-  <svg viewBox="0 0 300 200">
-    <rect x="1" y="1" width="298" height="198" fill="#FAF7F0" stroke="#141C2B" stroke-width="1"/>
-    <line x1="1" y1="40" x2="299" y2="40" stroke="#2C4A8F" stroke-width="1"/>
-    <g stroke="rgba(20,28,43,.12)" stroke-width="1">
-      <line x1="1" y1="68" x2="299" y2="68"/><line x1="1" y1="96" x2="299" y2="96"/><line x1="1" y1="124" x2="299" y2="124"/><line x1="1" y1="152" x2="299" y2="152"/><line x1="1" y1="180" x2="299" y2="180"/>
-    </g>
-    <line x1="34" y1="1" x2="34" y2="199" stroke="#2C4A8F" stroke-width=".6" opacity=".5"/>
-    <text x="44" y="27" font-family="Courier Prime,Courier New,monospace" font-size="11" font-weight="700" letter-spacing="1.2" fill="#141C2B">PROMPT Nº 01 · PORTFOLIO</text>
-    <g font-family="Courier Prime,Courier New,monospace" font-size="10.5" fill="#141C2B">
-      <text x="44" y="62"><tspan fill="#2C4A8F" font-weight="700">ROLE</tspan>  Senior web designer</text>
-      <text x="44" y="90"><tspan fill="#2C4A8F" font-weight="700">GOAL</tspan>  One-page portfolio</text>
-      <text x="44" y="118"><tspan fill="#2C4A8F" font-weight="700">FEATURES</tspan>  7, numbered</text>
-      <text x="44" y="146"><tspan fill="#2C4A8F" font-weight="700">DESIGN</tspan>  #FF5A36 · Poppins</text>
-      <text x="44" y="174"><tspan fill="#2C4A8F" font-weight="700">CHECK</tspan>  Works at 375px</text>
-    </g>
-  </svg>
-</div>
-
-<main id="top">
-<section class="hero">
-  <div class="copy">
-    <span class="label">Prompts and starter kits · Class 9–12</span>
-    <h1>Describe it like a designer. <em>Build it like one.</em></h1>
-    <p class="lede">Promptbook is a library of AI prompts written as proper design briefs, with a role, a goal, numbered features, exact colours and fonts, and a checklist. Copy one, paste it into an AI tool, and get a portfolio, a game or a 3D scene that looks made, not generated.</p>
-    <div class="ctas"><a class="btn" href="#prompts">Open the library</a><a class="btn line" href="#kits">Get a starter kit</a></div>
+<header class="top">
+  <div class="bar">
+    <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="5" width="7" height="22" rx="1" fill="#D9A441"/><rect x="12" y="8" width="6" height="19" rx="1" fill="#F3EBDD"/><rect x="19" y="4" width="8" height="23" rx="1" transform="rotate(8 23 15)" fill="#C2553B"/></svg>Promptbook</div>
+    <label class="search"><span style="position:absolute;left:-9999px">Search prompts</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search a book…"></label>
   </div>
-  <div class="slot slot-hero" id="slot0"></div>
-  <div class="specs" id="specs"><span><b id="sP">47</b> prompts</span><span><b id="sC">6</b> categories</span><span><b>5</b> starter kits</span><span>Free to use</span></div>
-  <div class="spread" id="spread1" aria-hidden="true"></div>
-</section>
-
-<section class="band" id="why"><div class="wrap two">
-  <div>
-    <span class="label blue">The argument</span>
-    <h2 style="margin-top:14px">A short prompt gets a <em>guess.</em></h2>
-    <p class="lede">"Make me a portfolio" leaves every choice to the AI, and its choices all look the same. A brief leaves nothing to chance. Every prompt here is built from the same six parts.</p>
-    <div class="slot slot-arg" id="slot1"></div>
+  <div class="hero">
+    <h1>Pick a book. <em>Build anything.</em></h1>
+    <div class="steps"><span><b>1</b>Open a book</span><span><b>2</b>Copy the prompt</span><span><b>3</b>Paste it into any AI tool</span></div>
   </div>
-  <div class="rows rv" id="parts"></div>
-</div></section>
+  <div class="chips" id="chips" role="group" aria-label="Shelves"></div>
+</header>
 
-<section class="band demo" id="demo"><div class="wrap">
-  <div class="head">
-    <div><span class="label blue">The demonstration</span><h2 style="margin-top:14px">One brief, <em>drawn out.</em></h2></div>
-    <div class="variants" role="group" aria-label="Choose what the prompt builds" id="variants"></div>
-  </div>
-  <div class="dgrid">
-    <div>
-      <div class="slot slot-demo" id="slot2"></div>
-      <p class="lede" style="margin-top:0">Pick a prompt and watch the outline of what it builds draw itself. The numbers under the drawing come straight from that prompt.</p>
+<main class="library" id="library"></main>
+
+<footer><span>Built with love by Shubh Kashyap</span><a href="https://www.linkedin.com/in/shubhk340" target="_blank" rel="noopener">LinkedIn</a></footer>
+
+<div class="open" id="open" aria-hidden="true">
+  <div class="spread" role="dialog" aria-modal="true" aria-labelledby="otitle">
+    <button class="x" id="oclose" aria-label="Close book">✕</button>
+    <div class="left">
+      <span class="meta" id="ometa"></span>
+      <h2 id="otitle"></h2>
+      <p id="ogoal"></p>
+      <div class="sw" id="osw"></div>
+      <button class="copybig" id="ocopy">Copy prompt</button>
+      <div class="remix" id="oremix"></div>
     </div>
-    <div class="panel">
-      <div class="bar"><span class="label" id="dName">Output</span><span class="label blue" id="dType">Portfolio</span></div>
-      <svg viewBox="0 0 600 360" role="img" aria-labelledby="dDesc"><desc id="dDesc">Line drawing of what the selected prompt builds</desc><path id="draw" d=""/></svg>
-      <div class="facts" id="facts"></div>
-    </div>
+    <div class="right" id="otext"></div>
   </div>
-</div></section>
-
-<section class="band" id="you"><div class="wrap two">
-  <div>
-    <span class="label blue">Before you copy</span>
-    <h2 style="margin-top:14px">Tell the prompts <em>about you.</em></h2>
-    <p class="lede">Every prompt fills itself in with these details, so you can paste straight away. First name only: never put your phone number, address, school name or photos into an AI tool.</p>
-  </div>
-  <form class="form" id="meform" autocomplete="off">
-    <div><label class="label" for="f-name">First name</label><input id="f-name" maxlength="30" placeholder="Aarav"></div>
-    <div><label class="label" for="f-cls">Class</label><select id="f-cls"><option>9</option><option selected>10</option><option>11</option><option>12</option></select></div>
-    <div class="full"><label class="label" for="f-hob">Three hobbies</label><input id="f-hob" maxlength="80" placeholder="cricket, sketching, coding"></div>
-    <div><label class="label" for="f-dream">Dream career</label><input id="f-dream" maxlength="40" placeholder="game designer"></div>
-    <div><label class="label" for="f-theme">Look and feel</label><input id="f-theme" maxlength="40" placeholder="space, neon city, nature"></div>
-  </form>
-</div></section>
-
-<section class="band" id="prompts"><div class="wrap">
-  <div class="libhead">
-    <div><span class="label blue">The library</span><h2 style="margin-top:14px">Every prompt, <em>ready to paste.</em></h2></div>
-    <label class="search"><span class="label">Search</span><input id="q" type="search" placeholder="cricket, 3D, timer…"></label>
-  </div>
-  <div class="filters" id="cats" role="group" aria-label="Category"></div>
-  <div class="filters levels" id="lvls" role="group" aria-label="Level"></div>
-  <div class="list" id="list"></div>
-</div></section>
-
-<section class="band kits" id="kits"><div class="wrap">
-  <span class="label blue">Starter kits</span>
-  <h2 style="margin-top:14px">Five portfolios, <em>yours to change.</em></h2>
-  <p class="lede">Each kit is a folder with three files: index.html for the content, style.css for the look and script.js for the movement. Downloads put your details from the form into the files.</p>
-  <div class="filters ktabs" id="ktabs" role="group" aria-label="Choose a starter kit"></div>
-  <div class="kgrid">
-    <div class="frame"><div class="bar"><span class="label" id="kurl">first-portfolio / index.html</span><button id="kbig">Expand</button></div><iframe id="kframe" title="Starter kit preview" loading="lazy"></iframe></div>
-    <div class="kside">
-      <span class="label blue" id="klvl"></span>
-      <h3 id="ktitle"></h3>
-      <p class="muted" id="kdesc" style="margin:0"></p>
-      <div class="rows" style="margin-top:22px" id="kedit"></div>
-      <div class="acts">
-        <button class="btn" id="kdl" hidden>Download ZIP</button>
-        <button class="btn line" data-f="index.html">Copy HTML</button>
-        <button class="btn line" data-f="style.css">Copy CSS</button>
-        <button class="btn line" data-f="script.js">Copy JS</button>
-      </div>
-      <p class="num" id="kmsg" role="status" style="margin-top:12px"></p>
-      <p class="num">The preview shows sample details (Aarav, Class 10). No download button? Use Copy, paste each file into Notepad, and save it with the same name in one folder.</p>
-    </div>
-  </div>
-</div></section>
-
-<section class="band" id="guide"><div class="wrap">
-  <div class="two">
-    <div><span class="label blue">Writing guide</span><h2 style="margin-top:14px">What goes into <em>a brief.</em></h2><p class="lede">The figures on the right are averages across the whole library, so you know what a complete prompt looks like when you write your own.</p></div>
-    <div class="rows" id="measures"></div>
-  </div>
-  <div class="cols">
-    <div><h3>Power-ups</h3><p class="muted">Add one to the end of any prompt.</p><div id="pu"></div></div>
-    <div><h3>Style <em>cheat sheet</em></h3><p class="muted">Name a style and the AI knows a whole look.</p><div id="styles"></div></div>
-  </div>
-</div></section>
-
-<section class="band" id="rules"><div class="wrap two">
-  <div><span class="label blue">House rules</span><h2 style="margin-top:14px">Four rules for <em>building with AI.</em></h2></div>
-  <div class="rows">
-    <div class="row"><span class="label blue">One</span><p><b style="color:var(--ink)">Ask like a designer.</b> Role, goal, features, design, rules, checks. Vague prompts get vague results.</p><span class="val"></span></div>
-    <div class="row"><span class="label blue">Two</span><p><b style="color:var(--ink)">One change at a time.</b> Small steps make it easy to see what broke, and to fix it.</p><span class="val"></span></div>
-    <div class="row"><span class="label blue">Three</span><p><b style="color:var(--ink)">Check the AI.</b> It can be wrong while sounding sure. Test every button and every fact.</p><span class="val"></span></div>
-    <div class="row"><span class="label blue">Four</span><p><b style="color:var(--ink)">Stay private.</b> First name only. No phone number, address, school name, passwords or photos.</p><span class="val"></span></div>
-  </div>
-</div></section>
-
-<section class="band close-sec"><div class="wrap">
-  <div class="end">
-    <div><h2>Your first site is <em>one prompt away.</em></h2><p class="num" style="margin-top:16px">Works with Gemini Canvas, ChatGPT and any AI coding tool. Ask the AI to explain one line of its code, and you're learning, not copying.</p></div>
-    <div class="ctas"><a class="btn" href="#prompts">Pick a prompt</a><a class="btn line" href="#kits">Starter kits</a></div>
-  </div>
-  <div class="foot"><span class="label">Built with love by Shubh Kashyap</span><span class="label"><a href="https://www.linkedin.com/in/shubhk340" target="_blank" rel="noopener">LinkedIn</a></span></div>
-  <div class="spread" id="spread2" aria-hidden="true"></div>
-</div></section>
-</main>
-
-<div class="sheetwrap" id="modal" aria-hidden="true">
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mtitle">
-    <div class="top"><div><span class="label blue" id="mmeta"></span><h3 id="mtitle"></h3></div><button class="close" id="mclose" aria-label="Close">Close</button></div>
-    <div class="body"><div id="mbody"></div>
-      <div class="remix"><h4>Remix it <em>next.</em></h4><p class="muted" style="margin:0 0 6px">Once it works, paste one of these, one at a time. Each tells the AI to keep everything else the same.</p><div id="mremix"></div></div>
-    </div>
-    <div class="bottom"><button class="btn" id="mcopy">Copy full prompt</button><button class="btn line" id="mkit" hidden>See the starter kit</button></div>
-  </div>
-</div>
-
-<div class="big" id="big" aria-hidden="true">
-  <div class="bar"><span class="label" id="bigname"></span><button class="close" id="bigclose">Close</button></div>
-  <iframe id="bigframe" title="Starter kit, full size"></iframe>
 </div>
 
 <script src="prompts.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="pro-briefs.js"></script>
 <script src="app.js"></script>
-<script src="motion.js"></script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
