@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform Jumper</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: #8BD3F7; overflow: hidden; font-family: Silkscreen, monospace; touch-action: none; user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  .pad { position: fixed; bottom: 16px; display: flex; gap: 12px; }
+  .pad.l { left: 16px; } .pad.r { right: 16px; }
+  .pad button { width: 68px; height: 68px; border-radius: 16px; border: 3px solid #2B1B0E; background: rgba(255,255,255,.75); font: 22px Silkscreen, monospace; }
+  .ov { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(43,27,14,.55); }
+  .ov div { background: #FFF6E0; border: 4px solid #2B1B0E; padding: 24px 28px; text-align: center; max-width: 380px; box-shadow: 8px 8px 0 #2B1B0E; }
+  .ov h1 { margin: 0 0 8px; color: #E94F37; font-size: 30px; }
+  .ov button { margin-top: 12px; min-height: 50px; padding: 0 24px; border: 3px solid #2B1B0E; background: #FFD23F; font: 18px Silkscreen, monospace; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) { .pad { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="pad l"><button id="bl" aria-label="Left">◀</button><button id="br" aria-label="Right">▶</button></div>
+<div class="pad r"><button id="bj" aria-label="Jump">▲</button></div>
+<div class="ov" id="ov"><div><h1>Platform Jumper</h1><p>Arrows to run, Space to jump. Collect coins, stomp enemies, avoid spikes, reach the flag. 3 levels.</p><button id="go">Start</button></div></div>
+<script>
+(() => {
+  const LEVELS = [
+`................................................................
+................................................................
+....................o.o.................................o.......
+...................#####...............o.o.o...........###......
+..........o.o..........................#####....................
+.........#####.............e.....................e.........F....
+..P.............########...###...........#######.......#####....
+######..####################^^^######..####################.#####`,
+`................................................................
+.......................o.......................o.o..............
+......................###.....................#####.............
+..............o.o..............o.o....................e.....F...
+.............####....e.......######.........###....#######.###..
+..P......e...........###..................^^..........^^........
+####..#######..######...########..######..##.##..########..#####
+####..#######..######...########..######..##.##..########..#####`,
+`................................................................
+..............................o.o.o.............................
+.............................#######..........o.o...............
+..........o.o.......................e........#####...........F..
+.........#####............###.....######..................#####.
+..P.................e........................e......###.........
+######...#####...#######..^^..#######..^^..######..^^^..######..
+######...#####...#######..##..#######..##..######..###..######..`];
+  const cv = document.getElementById("c"), cx = cv.getContext("2d"), T = 32;
+  let W, H; const fit = () => { const d = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); cx.imageSmoothingEnabled = false; }; addEventListener("resize", fit); fit();
+  const keys = {}; let lvl = 0, map, hero, enemies, coins, camX = 0, lives = 3, score = 0, state = "menu", coyote = 0, buffer = 0;
+  addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "Space" || e.code === "ArrowUp") { buffer = .12; e.preventDefault(); } });
+  addEventListener("keyup", e => keys[e.code] = false);
+  const hold = (id, k) => { const b = document.getElementById(id); b.addEventListener("pointerdown", e => { e.preventDefault(); keys[k] = true; if (k === "Space") buffer = .12; }); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => keys[k] = false)); };
+  hold("bl", "ArrowLeft"); hold("br", "ArrowRight"); hold("bj", "Space");
+  function load(n) {
+    map = LEVELS[n].split("\n").map(r => r.split("")); enemies = []; coins = [];
+    map.forEach((r, y) => r.forEach((c, x) => {
+      if (c === "P") { hero = { x: x * T, y: y * T, vx: 0, vy: 0, w: 22, h: 28, on: false, face: 1 }; r[x] = "."; }
+      if (c === "e") { enemies.push({ x: x * T, y: y * T + 6, vx: 60, alive: true }); r[x] = "."; }
+      if (c === "o") { coins.push({ x: x * T + 16, y: y * T + 16, got: false }); r[x] = "."; }
+    }));
+  }
+  const tile = (px, py) => { const r = map[Math.floor(py / T)]; return r ? r[Math.floor(px / T)] || "." : "."; };
+  const solid = (px, py) => tile(px, py) === "#";
+  function step(dt) {
+    const acc = 1800, max = 230;
+    if (keys.ArrowLeft) { hero.vx -= acc * dt; hero.face = -1; } else if (keys.ArrowRight) { hero.vx += acc * dt; hero.face = 1; } else hero.vx *= Math.pow(.0005, dt);
+    hero.vx = Math.max(-max, Math.min(max, hero.vx));
+    coyote = hero.on ? .1 : coyote - dt; buffer -= dt;
+    if (buffer > 0 && coyote > 0) { hero.vy = -560; buffer = 0; coyote = 0; }
+    hero.vy = Math.min(900, hero.vy + 1600 * dt);
+    hero.x += hero.vx * dt;
+    if (hero.vx > 0 && (solid(hero.x + hero.w, hero.y + 2) || solid(hero.x + hero.w, hero.y + hero.h - 1))) { hero.x = Math.floor((hero.x + hero.w) / T) * T - hero.w - .01; hero.vx = 0; }
+    if (hero.vx < 0 && (solid(hero.x, hero.y + 2) || solid(hero.x, hero.y + hero.h - 1))) { hero.x = Math.floor(hero.x / T + 1) * T + .01; hero.vx = 0; }
+    hero.y += hero.vy * dt; hero.on = false;
+    if (hero.vy > 0 && (solid(hero.x + 2, hero.y + hero.h) || solid(hero.x + hero.w - 2, hero.y + hero.h))) { hero.y = Math.floor((hero.y + hero.h) / T) * T - hero.h; hero.vy = 0; hero.on = true; }
+    if (hero.vy < 0 && (solid(hero.x + 2, hero.y) || solid(hero.x + hero.w - 2, hero.y))) { hero.y = Math.floor(hero.y / T + 1) * T; hero.vy = 0; }
+    if (tile(hero.x + hero.w / 2, hero.y + hero.h - 2) === "^" || hero.y > map.length * T + 100) return die();
+    for (const c of coins) if (!c.got && Math.abs(c.x - hero.x - hero.w / 2) < 22 && Math.abs(c.y - hero.y - hero.h / 2) < 24) { c.got = true; score++; }
+    for (const e of enemies) {
+      if (!e.alive) continue; e.x += e.vx * dt;
+      const ahead = e.vx > 0 ? e.x + 26 : e.x; if (solid(ahead, e.y + 10) || !solid(ahead, e.y + 30)) e.vx *= -1;
+      if (Math.abs(e.x + 13 - hero.x - hero.w / 2) < 22 && Math.abs(e.y + 13 - hero.y - hero.h / 2) < 26) { if (hero.vy > 0 && hero.y + hero.h < e.y + 16) { e.alive = false; hero.vy = -380; score += 2; } else return die(); }
+    }
+    if (tile(hero.x + hero.w / 2, hero.y + hero.h / 2) === "F") return next();
+    camX += ((hero.x - W / 2.5) - camX) * Math.min(1, dt * 6); camX = Math.max(0, Math.min(map[0].length * T - W, camX));
+  }
+  function die() { lives--; if (lives <= 0) return over("Game over", "Coins: " + score); load(lvl); camX = 0; }
+  function next() { lvl++; if (lvl >= LEVELS.length) return over("You win!", "All 3 levels done. Coins: " + score); load(lvl); camX = 0; }
+  function over(t, s) { state = "over"; const ov = document.getElementById("ov"); ov.hidden = false; ov.innerHTML = `<div><h1>${t}</h1><p>${s}</p><button id="go">Play again</button></div>`; document.getElementById("go").onclick = start; }
+  function start() { lvl = 0; lives = 3; score = 0; load(0); camX = 0; state = "play"; document.getElementById("ov").hidden = true; }
+  function hills(par, col, h, amp) { cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, H); for (let x = 0; x <= W; x += 20) cx.lineTo(x, H - h - Math.sin((x + camX * par) / 120) * amp); cx.lineTo(W, H); cx.fill(); }
+  function draw() {
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#8BD3F7"); g.addColorStop(1, "#E0F7FF"); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    hills(.2, "#B7E4C7", H * .45, 40); hills(.45, "#95D5B2", H * .3, 30); hills(.7, "#6BBF59", H * .18, 20);
+    const oy = Math.max(0, H - map.length * T - 20);
+    cx.save(); cx.translate(-Math.round(camX), oy);
+    map.forEach((r, y) => r.forEach((c, x) => {
+      const X = x * T, Y = y * T; if (X < camX - T || X > camX + W) return;
+      if (c === "#") { cx.fillStyle = "#8B5A2B"; cx.fillRect(X, Y, T, T); cx.fillStyle = "#6BBF59"; if (!map[y - 1] || map[y - 1][x] !== "#") cx.fillRect(X, Y, T, 8); cx.strokeStyle = "rgba(0,0,0,.15)"; cx.strokeRect(X + .5, Y + .5, T - 1, T - 1); }
+      if (c === "^") { cx.fillStyle = "#9CA3AF"; for (let i = 0; i < 4; i++) { cx.beginPath(); cx.moveTo(X + i * 8, Y + T); cx.lineTo(X + i * 8 + 4, Y + 10); cx.lineTo(X + i * 8 + 8, Y + T); cx.fill(); } }
+      if (c === "F") { cx.fillStyle = "#555"; cx.fillRect(X + 14, Y - 40, 4, 72); cx.fillStyle = "#E94F37"; cx.beginPath(); cx.moveTo(X + 18, Y - 40); cx.lineTo(X + 42, Y - 30); cx.lineTo(X + 18, Y - 20); cx.fill(); }
+    }));
+    for (const c of coins) if (!c.got) { cx.fillStyle = "#FFD23F"; cx.beginPath(); cx.ellipse(c.x, c.y, 7 + Math.sin(performance.now() / 200) * 2, 9, 0, 0, 7); cx.fill(); cx.strokeStyle = "#B8860B"; cx.lineWidth = 2; cx.stroke(); }
+    for (const e of enemies) if (e.alive) { cx.fillStyle = "#7B2CBF"; cx.fillRect(e.x, e.y + 6, 26, 20); cx.fillStyle = "#fff"; cx.fillRect(e.x + 5, e.y + 10, 6, 6); cx.fillRect(e.x + 15, e.y + 10, 6, 6); cx.fillStyle = "#000"; cx.fillRect(e.x + 7 + (e.vx > 0 ? 2 : 0), e.y + 12, 3, 3); cx.fillRect(e.x + 17 + (e.vx > 0 ? 2 : 0), e.y + 12, 3, 3); }
+    const h = hero; cx.fillStyle = "#E94F37"; cx.fillRect(h.x, h.y + 8, h.w, h.h - 8); cx.fillStyle = "#F4C7A1"; cx.fillRect(h.x + 2, h.y, h.w - 4, 12);
+    cx.fillStyle = "#000"; cx.fillRect(h.x + (h.face > 0 ? 13 : 5), h.y + 3, 4, 4);
+    cx.fillStyle = "#FFD23F"; const wave = Math.sin(performance.now() / 90) * 3; cx.fillRect(h.x - h.face * 10 + (h.face > 0 ? 0 : h.w), h.y + 10 + wave, 12, 4);
+    cx.restore();
+    cx.fillStyle = "#2B1B0E"; cx.font = "18px Silkscreen, monospace"; cx.fillText(`LEVEL ${lvl + 1}   COINS ${score}   LIVES ${"♥".repeat(Math.max(0, lives))}`, 16, 30);
+  }
+  let last = performance.now(), accT = 0; const FIX = 1 / 120;
+  function loop(t) { const dt = Math.min(.1, (t - last) / 1000); last = t; if (state === "play") { accT += dt; while (accT >= FIX) { step(FIX); accT -= FIX; if (state !== "play") break; } } draw(); requestAnimationFrame(loop); }
+  document.getElementById("go").onclick = start;
+  load(0); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

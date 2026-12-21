@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2048 — Number Merge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  :root { --board:#3D405B; --cell:#54577C; --ink:#1D1E2C; --gap: 12px; --size: min(88vw, 440px); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #F4F1DE; color: var(--ink); font: 500 16px/1.4 Rubik, sans-serif; display: grid; place-items: start center; padding: 24px 0; }
+  .top { width: var(--size); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { font-weight: 800; font-size: 44px; margin: 0 auto 0 0; }
+  .sc { background: var(--board); color: #F4F1DE; border-radius: 10px; padding: 6px 14px; text-align: center; min-width: 70px; }
+  .sc small { display: block; font-size: 11px; opacity: .7; letter-spacing: .08em; } .sc b { font-size: 20px; }
+  .btns { width: var(--size); display: flex; gap: 8px; margin: 12px 0; }
+  .btns button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: #E07A5F; color: #fff; font: 800 15px Rubik, sans-serif; cursor: pointer; }
+  .btns button:disabled { opacity: .4; cursor: default; }
+  .btns span { margin-left: auto; align-self: center; font-size: 14px; opacity: .7; }
+  .board { position: relative; width: var(--size); height: var(--size); background: var(--board); border-radius: 16px; padding: var(--gap); touch-action: none; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); height: 100%; }
+  .grid div { background: var(--cell); border-radius: 10px; }
+  .tile { position: absolute; display: grid; place-items: center; border-radius: 10px; font-weight: 800; transition: transform .11s ease-out; }
+  .tile.new { animation: appear .18s ease-out; } .tile.pop { animation: pop .18s ease-out; }
+  @keyframes appear { from { scale: 0; } } @keyframes pop { 50% { scale: 1.15; } }
+  .msg { position: absolute; inset: 0; border-radius: 16px; background: rgba(244,241,222,.85); display: grid; place-content: center; text-align: center; gap: 12px; }
+  .msg h2 { font-size: 40px; margin: 0; } .msg button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--board); color: #fff; font: 800 16px Rubik, sans-serif; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .tile { transition: none; animation: none !important; } }
+</style>
+</head>
+<body>
+<div>
+  <div class="top"><h1>2048</h1><div class="sc"><small>SCORE</small><b id="score">0</b></div><div class="sc"><small>BEST</small><b id="best">0</b></div></div>
+  <div class="btns"><button id="new">New game</button><button id="undo" disabled>Undo</button><span>Arrows or swipe</span></div>
+  <div class="board" id="board"><div class="grid"></div></div>
+</div>
+<script>
+(() => {
+  const N = 4, COL = { 2: ["#F4F1DE", "#1D1E2C"], 4: ["#F2E8CF", "#1D1E2C"], 8: ["#F2CC8F", "#1D1E2C"], 16: ["#EDB27A", "#1D1E2C"], 32: ["#E8936C", "#fff"], 64: ["#E07A5F", "#fff"], 128: ["#A8C5A0", "#1D1E2C"], 256: ["#95BC97", "#1D1E2C"], 512: ["#81B29A", "#fff"], 1024: ["#5E9A80", "#fff"], 2048: ["#3D7A62", "#fff"] };
+  const board = document.getElementById("board"), grid = board.querySelector(".grid");
+  grid.innerHTML = "<div></div>".repeat(16);
+  let tiles, score, best = 0, prev = null, won = false, keep = false, id = 0;
+  try { best = +localStorage.getItem("merge-best") || 0; } catch (e) {}
+  document.getElementById("best").textContent = best;
+  const empty = () => { const e = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!tiles.some(t => t.r === r && t.c === c)) e.push([r, c]); return e; };
+  function add() { const e = empty(); if (!e.length) return; const [r, c] = e[Math.floor(Math.random() * e.length)]; tiles.push({ id: ++id, r, c, v: Math.random() < .9 ? 2 : 4, isNew: true }); }
+  function start() { tiles = []; score = 0; prev = null; won = false; keep = false; add(); add(); render(); }
+  function geom() { const s = board.clientWidth, g = 12, cell = (s - g * 5) / 4; return { g, cell }; }
+  function render() {
+    const { g, cell } = geom();
+    const seen = new Set();
+    for (const t of tiles) {
+      seen.add(String(t.id));
+      let el = board.querySelector(`[data-id="${t.id}"]`);
+      if (!el) { el = document.createElement("div"); el.className = "tile"; el.dataset.id = t.id; board.appendChild(el); }
+      const [bg, fg] = COL[t.v] || ["#2E3045", "#fff"];
+      Object.assign(el.style, { width: cell + "px", height: cell + "px", left: 0, top: 0, transform: `translate(${g + t.c * (cell + g)}px, ${g + t.r * (cell + g)}px)`, background: bg, color: fg, fontSize: (t.v < 100 ? cell * .45 : t.v < 1000 ? cell * .36 : cell * .28) + "px" });
+      el.textContent = t.v; el.classList.toggle("new", !!t.isNew); el.classList.toggle("pop", !!t.merged);
+      t.isNew = false; t.merged = false;
+    }
+    board.querySelectorAll(".tile").forEach(el => { if (!seen.has(el.dataset.id)) el.remove(); });
+    document.getElementById("score").textContent = score;
+    if (score > best) { best = score; try { localStorage.setItem("merge-best", best); } catch (e) {} document.getElementById("best").textContent = best; }
+    document.getElementById("undo").disabled = !prev;
+  }
+  function move(dir) {
+    const snap = { tiles: tiles.map(t => ({ ...t })), score };
+    const vec = { left: [0, -1], right: [0, 1], up: [-1, 0], down: [1, 0] }[dir];
+    const order = [...Array(N).keys()]; if (vec[0] === 1 || vec[1] === 1) order.reverse();
+    let moved = false; const at = (r, c) => tiles.find(t => t.r === r && t.c === c && !t.dead);
+    for (const r of (vec[0] ? order : [0, 1, 2, 3])) for (const c of (vec[1] ? order : [0, 1, 2, 3])) {
+      const t = at(r, c); if (!t) continue;
+      let nr = r, nc = c;
+      while (true) {
+        const tr = nr + vec[0], tc = nc + vec[1]; if (tr < 0 || tr >= N || tc < 0 || tc >= N) break;
+        const o = at(tr, tc);
+        if (!o) { nr = tr; nc = tc; continue; }
+        if (o.v === t.v && !o.merged && !o.justMerged) { t.dead = true; o.v *= 2; o.justMerged = true; o.merged = true; score += o.v; t.r = tr; t.c = tc; moved = true; if (o.v === 2048 && !keep) won = true; }
+        break;
+      }
+      if (!t.dead && (nr !== r || nc !== c)) { t.r = nr; t.c = nc; moved = true; }
+    }
+    if (!moved) return;
+    prev = snap;
+    render(); // slide merged-away tiles into place first
+    tiles = tiles.filter(t => !t.dead); tiles.forEach(t => delete t.justMerged);
+    add(); setTimeout(() => { render(); check(); }, 110);
+  }
+  function canMove() { if (empty().length) return true; for (const t of tiles) for (const o of tiles) if (o.v === t.v && Math.abs(o.r - t.r) + Math.abs(o.c - t.c) === 1) return true; return false; }
+  function msg(h, btns) { const m = document.createElement("div"); m.className = "msg"; m.innerHTML = `<h2>${h}</h2>${btns}`; board.appendChild(m); return m; }
+  function check() {
+    if (won && !keep) { const m = msg("You made 2048!", `<button id="keep">Keep playing</button><button id="again">New game</button>`); m.querySelector("#keep").onclick = () => { keep = true; won = false; m.remove(); }; m.querySelector("#again").onclick = () => { m.remove(); start(); }; }
+    else if (!canMove()) { const m = msg("No moves left", `<p>Score ${score}</p><button id="again">Try again</button>`); m.querySelector("#again").onclick = () => { m.remove(); start(); }; }
+  }
+  addEventListener("keydown", e => { const d = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" }[e.key]; if (d && !board.querySelector(".msg")) { e.preventDefault(); move(d); } });
+  let sx, sy; board.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+  board.addEventListener("pointerup", e => { if (sx == null || board.querySelector(".msg")) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up")); });
+  document.getElementById("new").onclick = () => { board.querySelectorAll(".msg").forEach(m => m.remove()); start(); };
+  document.getElementById("undo").onclick = () => { if (!prev) return; tiles = prev.tiles; score = prev.score; prev = null; board.querySelectorAll(".tile,.msg").forEach(el => el.remove()); render(); };
+  addEventListener("resize", render);
+  start();
+})();
+</script>
+</body>
+</html>

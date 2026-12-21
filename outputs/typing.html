@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing Race</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Roboto+Mono:wght@500&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  :root { --road:#2B2D42; --lane:#EDF2F4; --me:#EF233C; --cpu:#8D99AE; --acc:#FFD166; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1B1D2E; color: var(--lane); font: 16px/1.5 'Roboto Mono', monospace; padding: 20px 14px; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font: 700 clamp(30px, 5vw, 46px) 'Chakra Petch', sans-serif; margin: 0 0 10px; color: var(--acc); }
+  .road { position: relative; height: 190px; background: var(--road); border-radius: 14px; overflow: hidden; border: 3px solid #44475E; }
+  .road::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 4px dashed var(--lane); opacity: .6; animation: lane .5s linear infinite paused; }
+  .road.go::before { animation-play-state: running; }
+  @keyframes lane { to { background-position: -40px 0; } }
+  .finish { position: absolute; right: 22px; top: 0; bottom: 0; width: 18px; background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 18px 18px; }
+  .car { position: absolute; left: 8px; width: 92px; height: 44px; transition: left .15s linear; }
+  .car.me { top: 22px; } .car.cpu { top: 120px; }
+  .car small { position: absolute; left: 0; top: -18px; font: 700 12px 'Chakra Petch', sans-serif; }
+  .text { font-size: clamp(17px, 2.4vw, 22px); line-height: 1.8; background: #25283B; border-radius: 12px; padding: 18px; margin: 16px 0; min-height: 90px; user-select: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .text span.ok { color: #6EE7A0; } .text span.bad { color: #fff; background: var(--me); border-radius: 3px; } .text span.cur { border-bottom: 3px solid var(--acc); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  input { flex: 1 1 260px; min-height: 52px; border-radius: 12px; border: 2px solid #44475E; background: #111322; color: #fff; font: inherit; font-size: 18px; padding: 0 14px; }
+  input:focus { outline: none; border-color: var(--acc); }
+  .lv button, .start { min-height: 46px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--acc); background: transparent; color: var(--acc); font: 700 15px 'Chakra Petch', sans-serif; cursor: pointer; }
+  .lv button[aria-pressed=true], .start { background: var(--acc); color: #1B1D2E; }
+  .count { position: fixed; inset: 0; display: grid; place-items: center; font: 700 140px 'Chakra Petch', sans-serif; color: var(--acc); background: rgba(27,29,46,.7); pointer-events: none; }
+  .res { margin-top: 16px; padding: 16px; border-radius: 12px; background: #25283B; font-size: 18px; }
+  .res b { color: var(--acc); font: 700 30px 'Chakra Petch', sans-serif; margin-right: 6px; }
+  @media (prefers-reduced-motion: reduce) { .car { transition: none; } .road::before { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Typing Race</h1>
+  <div class="road" id="road"><div class="finish"></div>
+    <svg class="car me" id="me" viewBox="0 0 92 44"><rect x="6" y="14" width="80" height="20" rx="8" fill="#EF233C"/><path d="M24 14l10-10h22l12 10z" fill="#EF233C"/><path d="M36 6h18l8 8H30z" fill="#BDE0FE"/><circle cx="24" cy="36" r="7" fill="#111"/><circle cx="68" cy="36" r="7" fill="#111"/></svg>
+    <svg class="car cpu" id="cpu" viewBox="0 0 92 44"><rect x="6" y="14" width="80" height="20" rx="8" fill="#8D99AE"/><path d="M24 14l10-10h22l12 10z" fill="#8D99AE"/><path d="M36 6h18l8 8H30z" fill="#BDE0FE"/><circle cx="24" cy="36" r="7" fill="#111"/><circle cx="68" cy="36" r="7" fill="#111"/></svg>
+  </div>
+  <div class="text" id="text" aria-live="off"></div>
+  <div class="row"><label for="in" style="position:absolute;left:-9999px">Type here</label><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Press Start, then type here…" disabled>
+    <div class="lv" id="lv"></div><button class="start" id="start">Start</button></div>
+  <div class="res" id="res" hidden></div>
+</main>
+<div class="count" id="count" hidden></div>
+<script>
+(() => {
+  const S = ["Cricket teaches patience because every ball is a new chance.", "I sketch faces in the back of my notebook during free periods.", "Coding is like building with blocks that can think.", "A good cover drive is all about timing, not power.", "My sketchbook is full of dragons, robots and my friends.", "Every bug I fix teaches me something new about code.", "We play cricket in the lane until the street lights come on.", "Shading makes a flat drawing look round and real.", "I made a tiny game where samosas fall from the sky.", "Practice a little every day and you will get better."];
+  const LV = [["Easy", 20], ["Medium", 35], ["Hard", 50]];
+  let lv = 1, target, t0, cpuTimer, racing = false;
+  const $ = id => document.getElementById(id), inp = $("in");
+  $("lv").innerHTML = LV.map((l, i) => `<button aria-pressed="${i === lv}" data-i="${i}">${l[0]}</button>`).join(" ");
+  $("lv").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b || racing) return; lv = +b.dataset.i; $("lv").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+  const track = () => $("road").clientWidth - 130;
+  function render(v) {
+    $("text").innerHTML = [...target].map((ch, i) => { let c = ""; if (i < v.length) c = v[i] === ch ? "ok" : "bad"; else if (i === v.length) c = "cur"; return `<span class="${c}">${ch.replace(/</g, "&lt;")}</span>`; }).join("");
+  }
+  function start() {
+    target = S[Math.floor(Math.random() * S.length)]; render(""); inp.value = ""; $("res").hidden = true;
+    $("me").style.left = "8px"; $("cpu").style.left = "8px";
+    const c = $("count"); c.hidden = false; let n = 3; c.textContent = n;
+    const iv = setInterval(() => { n--; if (n > 0) c.textContent = n; else if (n === 0) c.textContent = "GO!"; else { clearInterval(iv); c.hidden = true; go(); } }, 700);
+  }
+  function go() {
+    racing = true; inp.disabled = false; inp.focus(); t0 = performance.now(); $("road").classList.add("go");
+    const cpm = LV[lv][1] * 5, total = target.length;
+    cpuTimer = setInterval(() => { const sec = (performance.now() - t0) / 1000, p = Math.min(1, sec * cpm / 60 / total); $("cpu").style.left = 8 + p * track() + "px"; if (p >= 1) finish(false); }, 100);
+  }
+  inp.addEventListener("input", () => {
+    if (!racing) return; const v = inp.value; render(v);
+    let good = 0; while (good < v.length && v[good] === target[good]) good++;
+    $("me").style.left = 8 + good / target.length * track() + "px";
+    if (v === target) finish(true);
+  });
+  function finish(won) {
+    if (!racing) return; racing = false; clearInterval(cpuTimer); inp.disabled = true; $("road").classList.remove("go");
+    const min = (performance.now() - t0) / 60000, v = inp.value;
+    let correct = 0; for (let i = 0; i < v.length; i++) if (v[i] === target[i]) correct++;
+    const wpm = Math.round(correct / 5 / min), acc = v.length ? Math.round(correct / v.length * 100) : 0;
+    $("res").hidden = false; $("res").innerHTML = `${won ? "🏁 You win!" : "The computer car won this time."}<br><b>${wpm}</b> words per minute · <b>${acc}%</b> accuracy`;
+  }
+  $("start").onclick = () => { if (!racing) start(); };
+  target = S[0]; render("");
+})();
+</script>
+</body>
+</html>

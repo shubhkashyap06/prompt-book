@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unbeatable Tic-Tac-Toe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Karla:wght@500;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  :root { --board:#1F3A2E; --chalk:#F1F1E6; --x:#F6D365; --o:#FDA085; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 30% 20%, #2A4A3C, var(--board) 70%); color: var(--chalk); font: 500 16px/1.4 Karla, sans-serif; padding: 20px 14px; border: 14px solid #7A5230; }
+  main { max-width: 520px; margin: 0 auto; text-align: center; }
+  h1 { font: 400 clamp(34px, 7vw, 50px) 'Gochi Hand', cursive; margin: 0; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+  .opts button { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 2px dashed rgba(241,241,230,.5); background: transparent; color: var(--chalk); font: 700 14px Karla, sans-serif; cursor: pointer; }
+  .opts button[aria-pressed=true] { border-style: solid; border-color: var(--chalk); background: rgba(241,241,230,.12); }
+  .wrap { position: relative; width: min(86vw, 360px); aspect-ratio: 1; margin: 12px auto; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); height: 100%; }
+  .grid button { background: none; border: 0; color: inherit; font: 400 clamp(56px, 16vw, 92px)/1 'Gochi Hand', cursive; cursor: pointer; border-color: rgba(241,241,230,.85); border-style: solid; }
+  .grid button:nth-child(-n+6) { border-bottom-width: 4px; } .grid button:not(:nth-child(3n)) { border-right-width: 4px; }
+  .grid button.X { color: var(--x); } .grid button.O { color: var(--o); }
+  .grid button span { display: inline-block; animation: draw .25s ease-out; } @keyframes draw { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
+  svg.win { position: absolute; inset: 0; pointer-events: none; }
+  svg.win line { stroke: var(--chalk); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 500; stroke-dashoffset: 500; animation: stroke .5s forwards; }
+  @keyframes stroke { to { stroke-dashoffset: 0; } }
+  .why { font: 400 22px/1.3 'Gochi Hand', cursive; min-height: 60px; color: #DDE7D8; }
+  .score { display: flex; justify-content: center; gap: 22px; font-weight: 700; } .score b { font: 400 28px 'Gochi Hand', cursive; display: block; }
+  .again { margin-top: 12px; min-height: 46px; padding: 0 22px; border-radius: 10px; border: 2px solid var(--chalk); background: var(--chalk); color: var(--board); font: 700 16px Karla, sans-serif; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { svg.win line { animation: none; stroke-dashoffset: 0; } .grid button span { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Unbeatable Tic-Tac-Toe</h1>
+  <div class="opts" id="lvl"></div>
+  <div class="opts" id="first"></div>
+  <div class="wrap"><div class="grid" id="grid"></div><svg class="win" id="win" viewBox="0 0 300 300"></svg></div>
+  <p class="why" id="why" aria-live="polite">You are X. Tap a square.</p>
+  <div class="score"><span>Wins<b id="w">0</b></span><span>Losses<b id="l">0</b></span><span>Draws<b id="d">0</b></span></div>
+  <button class="again" id="again">New game</button>
+</main>
+<script>
+(() => {
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const NAMES = ["top-left", "top", "top-right", "left", "centre", "right", "bottom-left", "bottom", "bottom-right"];
+  let b, turn, over, mode = "Impossible", firstMe = true, stats = { w: 0, l: 0, d: 0 };
+  try { stats = JSON.parse(localStorage.getItem("ttt-stats")) || stats; } catch (e) {}
+  const $ = id => document.getElementById(id);
+  const opt = (el, list, cur, set) => { $(el).innerHTML = list.map(x => `<button aria-pressed="${x === cur}">${x}</button>`).join(""); $(el).onclick = e => { const t = e.target.closest("button"); if (!t) return; set(t.textContent); $(el).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === t)); start(); }; };
+  opt("lvl", ["Easy", "Medium", "Impossible", "2 players"], mode, v => mode = v);
+  opt("first", ["I go first", "Computer first"], "I go first", v => firstMe = v === "I go first");
+  $("grid").innerHTML = NAMES.map((n, i) => `<button data-i="${i}" aria-label="${n}"></button>`).join("");
+  const winner = s => { for (const L of LINES) if (s[L[0]] && s[L[0]] === s[L[1]] && s[L[1]] === s[L[2]]) return { p: s[L[0]], L }; return s.every(Boolean) ? { p: "draw" } : null; };
+
+  // MINIMAX: try every move, imagine the rest of the game, and score it.
+  // +10 means O (computer) wins, -10 means X (you) win, 0 is a draw.
+  // Subtracting depth makes the computer prefer faster wins and slower losses.
+  function minimax(s, isO, depth) {
+    const w = winner(s);
+    if (w) return w.p === "O" ? 10 - depth : w.p === "X" ? depth - 10 : 0;
+    let best = isO ? -Infinity : Infinity;
+    for (let i = 0; i < 9; i++) if (!s[i]) {
+      s[i] = isO ? "O" : "X";                         // try the move
+      const score = minimax(s, !isO, depth + 1);      // see how the game ends
+      s[i] = null;                                    // undo it
+      best = isO ? Math.max(best, score) : Math.min(best, score);
+    }
+    return best;
+  }
+  const findLine = (s, p) => { for (const L of LINES) { const v = L.map(i => s[i]); if (v.filter(x => x === p).length === 2 && v.includes(null)) return L[v.indexOf(null)]; } return -1; };
+  function cpuMove() {
+    const free = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+    if (mode === "Easy") { const i = free[Math.floor(Math.random() * free.length)]; return [i, "I picked a random square. I'm just warming up!"]; }
+    let i = findLine(b, "O"); if (i >= 0) return [i, `I can complete a line at the ${NAMES[i]}, so I win.`];
+    i = findLine(b, "X"); if (i >= 0) return [i, `You had two in a row, so I blocked the ${NAMES[i]}.`];
+    if (mode === "Medium") { i = free[Math.floor(Math.random() * free.length)]; return [i, "No wins or blocks, so I took any square."]; }
+    let best = -Infinity, pick = free[0];
+    for (const f of free) { b[f] = "O"; const s = minimax(b, false, 1); b[f] = null; if (s > best) { best = s; pick = f; } }
+    const why = best > 0 ? `I looked at every possible future: the ${NAMES[pick]} leads to my win.` : pick === 4 ? "The centre is part of 4 lines, more than any other square." : [0, 2, 6, 8].includes(pick) ? `Corners are strong. I checked every future: the ${NAMES[pick]} means I can't lose.` : `I checked every possible game: the ${NAMES[pick]} keeps it a draw at worst.`;
+    return [pick, why];
+  }
+  function place(i, p) { b[i] = p; $("grid").children[i].innerHTML = `<span>${p}</span>`; $("grid").children[i].classList.add(p); }
+  function check() {
+    const w = winner(b); if (!w) return false; over = true;
+    if (w.L) { const c = i => [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100], [a, z] = [c(w.L[0]), c(w.L[2])]; $("win").innerHTML = `<line x1="${a[0]}" y1="${a[1]}" x2="${z[0]}" y2="${z[1]}"/>`; }
+    if (mode !== "2 players") { if (w.p === "X") stats.w++; else if (w.p === "O") stats.l++; else stats.d++; try { localStorage.setItem("ttt-stats", JSON.stringify(stats)); } catch (e) {} showStats(); }
+    $("why").textContent = w.p === "draw" ? "It's a draw! Perfect play from both sides always ends like this." : mode === "2 players" ? `${w.p} wins!` : w.p === "X" ? "You win! Try Impossible mode next." : "I win this one. Want a rematch?";
+    return true;
+  }
+  const showStats = () => { $("w").textContent = stats.w; $("l").textContent = stats.l; $("d").textContent = stats.d; };
+  function cpuTurn() { setTimeout(() => { const [i, why] = cpuMove(); place(i, "O"); $("why").textContent = why; if (!check()) turn = "X"; }, 450); }
+  $("grid").addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t || over) return; const i = +t.dataset.i; if (b[i]) return;
+    if (mode === "2 players") { place(i, turn); if (!check()) { turn = turn === "X" ? "O" : "X"; $("why").textContent = `${turn}'s turn.`; } return; }
+    if (turn !== "X") return; place(i, "X"); if (!check()) { turn = "O"; cpuTurn(); }
+  });
+  function start() {
+    b = Array(9).fill(null); over = false; $("win").innerHTML = ""; [...$("grid").children].forEach(c => { c.innerHTML = ""; c.className = ""; });
+    $("first").style.display = mode === "2 players" ? "none" : "";
+    if (mode === "2 players") { turn = "X"; $("why").textContent = "X goes first."; }
+    else if (firstMe) { turn = "X"; $("why").textContent = "You are X. Tap a square."; }
+    else { turn = "O"; $("why").textContent = "I'll go first…"; cpuTurn(); }
+  }
+  $("again").onclick = start; showStats(); start();
+})();
+</script>
+</body>
+</html>

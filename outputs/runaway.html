@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Click me to win!</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: #FFF3B0; font: 600 18px Fredoka, sans-serif; color: #1D3557; }
+  .count { position: fixed; top: 16px; left: 0; right: 0; text-align: center; font-size: 22px; }
+  #b { position: absolute; min-height: 64px; padding: 0 30px; border: 0; border-radius: 99px; background: #E63946; color: #fff; font: 600 22px Fredoka, sans-serif; cursor: pointer; box-shadow: 0 6px 0 #9d1d28; transition: left .18s, top .18s; animation: wob 1.6s ease-in-out infinite; }
+  @keyframes wob { 50% { transform: rotate(-3deg) scale(1.03); } }
+  #b.tired { animation: none; background: #457B9D; box-shadow: 0 6px 0 #284f68; }
+  .bub { position: absolute; background: #fff; border: 3px solid #1D3557; border-radius: 18px; padding: 8px 14px; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+  .again { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); min-height: 50px; padding: 0 24px; border-radius: 99px; border: 3px solid #1D3557; background: #fff; font: 600 18px Fredoka, sans-serif; color: #1D3557; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { #b { animation: none; transition: none; } }
+</style>
+</head>
+<body>
+<div class="count" id="count">Escapes: 0</div>
+<button id="b">Click me to win!</button>
+<div class="bub" id="bub" style="opacity:0"></div>
+<canvas id="cf"></canvas>
+<button class="again" id="again" hidden>Play again</button>
+<script>
+(() => {
+  const b = document.getElementById("b"), bub = document.getElementById("bub"), cnt = document.getElementById("count");
+  const MSG = ["Too slow!", "Nice try!", "Nope!", "Catch me if you can!", "Whoosh!", "Almost!", "Not today!", "So close!", "Hehe!", "You'll never get me!", "Try harder!", "I'm getting tired…"];
+  let n = 0, won = false;
+  function centre() { b.style.left = (innerWidth - b.offsetWidth) / 2 + "px"; b.style.top = (innerHeight - b.offsetHeight) / 2 + "px"; }
+  function flee() {
+    if (won || n >= 15) return;
+    n++; cnt.textContent = "Escapes: " + n;
+    const x = 10 + Math.random() * (innerWidth - b.offsetWidth - 20), y = 60 + Math.random() * (innerHeight - b.offsetHeight - 140);
+    b.style.left = x + "px"; b.style.top = y + "px";
+    bub.textContent = MSG[(n - 1) % MSG.length]; bub.style.opacity = 1;
+    bub.style.left = Math.min(innerWidth - 220, x) + "px"; bub.style.top = Math.max(50, y - 50) + "px";
+    if (n >= 15) { b.classList.add("tired"); b.textContent = "Fine, you win"; bub.textContent = "Okay okay, I'm tired!"; }
+  }
+  addEventListener("pointermove", e => {
+    const r = b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+    if (Math.hypot(dx, dy) < 100 && e.pointerType === "mouse") flee();
+  });
+  b.addEventListener("pointerdown", e => {
+    if (n < 15) {
+      const r = b.getBoundingClientRect(), edge = Math.min(e.clientX - r.left, r.right - e.clientX) < r.width * .35;
+      if (e.pointerType !== "mouse" && edge) { e.preventDefault(); flee(); return; }
+      if (e.pointerType === "mouse") { e.preventDefault(); flee(); return; }
+    }
+  });
+  b.addEventListener("click", () => { if (n >= 15 && !won) win(); });
+  function win() {
+    won = true; bub.style.opacity = 0; b.textContent = "🎉 You win!"; document.getElementById("again").hidden = false;
+    const cv = document.getElementById("cf"), cx = cv.getContext("2d"); cv.width = innerWidth; cv.height = innerHeight;
+    const P = Array.from({ length: 160 }, () => ({ x: innerWidth / 2, y: innerHeight / 2, vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 4, c: ["#E63946", "#457B9D", "#FFB703", "#2A9D8F"][Math.floor(Math.random() * 4)], s: 6 + Math.random() * 6 }));
+    let f = 0; (function go() { cx.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .4; cx.fillStyle = p.c; cx.fillRect(p.x, p.y, p.s, p.s * .6); }); if (++f < 140) requestAnimationFrame(go); else cx.clearRect(0, 0, cv.width, cv.height); })();
+  }
+  document.getElementById("again").onclick = () => { n = 0; won = false; cnt.textContent = "Escapes: 0"; b.classList.remove("tired"); b.textContent = "Click me to win!"; document.getElementById("again").hidden = true; centre(); };
+  centre(); addEventListener("resize", centre);
+})();
+</script>
+</body>
+</html>

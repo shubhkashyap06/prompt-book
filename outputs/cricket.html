@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cricket Timing Challenge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Barlow:wght@500;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: #0B1D3A; color: #fff; font: 500 16px Barlow, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+  .board { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; background: #111827; border: 2px solid #FACC15; border-radius: 12px; overflow: hidden; font: 700 22px Rajdhani, sans-serif; }
+  .board div { padding: 6px 14px; text-align: center; } .board small { display: block; font-size: 11px; color: #9CA3AF; letter-spacing: .1em; }
+  .com { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: min(620px, 92vw); background: rgba(17,24,39,.9); border-left: 5px solid #FACC15; padding: 12px 16px; border-radius: 10px; font-size: 17px; }
+  .meter { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); width: min(420px, 80vw); height: 16px; border-radius: 99px; background: linear-gradient(90deg, #EF4444, #F59E0B 30%, #22C55E 45% 55%, #F59E0B 70%, #EF4444); }
+  .meter i { position: absolute; top: -6px; width: 4px; height: 28px; background: #fff; border-radius: 2px; left: 50%; transition: left .2s; }
+  .meter span { position: absolute; top: 20px; font-size: 12px; color: #9CA3AF; }
+  .ov { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(11,29,58,.75); }
+  .ov div { background: #111827; border: 2px solid #FACC15; border-radius: 16px; padding: 26px; text-align: center; max-width: 360px; }
+  .ov h1 { font: 700 40px Rajdhani, sans-serif; margin: 0; color: #FACC15; }
+  .ov button { margin-top: 14px; min-height: 50px; padding: 0 26px; border: 0; border-radius: 99px; background: #FACC15; color: #111827; font: 700 20px Rajdhani, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Cricket pitch"></canvas>
+<div class="board" id="board"></div>
+<div class="meter" aria-hidden="true"><i id="mark"></i><span style="left:0">early</span><span style="left:46%">perfect</span><span style="right:0">late</span></div>
+<div class="com" id="com" aria-live="polite">Press Space or tap to swing when the ball reaches the bat.</div>
+<div class="ov" id="ov"><div><h1>Cricket Timing Challenge</h1><p>2 overs, 3 wickets. Time your shot: perfect = 6, great = 4, good = 2, early/late = 1, miss = out!</p><button id="go">Take guard</button></div></div>
+<script>
+(() => {
+  const cv = document.getElementById("c"), cx = cv.getContext("2d");
+  let W, H; const fit = () => { const d = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }; addEventListener("resize", fit); fit();
+  const LINES = { 6: ["SIX! Into the stands!", "That's gone all the way!", "Massive hit, out of the ground!"], 4: ["FOUR! Raced to the boundary.", "Beautiful timing, four runs.", "Cracked through the covers!"], 2: ["Pushed into the gap, two runs.", "Good running between the wickets."], 1: ["Just a single there.", "Mistimed, but they scamper one.", "Edged, but safe for one."], 0: ["BOWLED! Stumps everywhere!", "Clean bowled! Walk back.", "Missed it completely, out!"] };
+  let g, ball = null, phase = "idle", t0 = 0, swing = 0;
+  function reset() { g = { runs: 0, balls: 12, wk: 0 }; board(); }
+  function board() { document.getElementById("board").innerHTML = `<div><small>RUNS</small>${g.runs}</div><div><small>WICKETS</small>${g.wk}/3</div><div><small>BALLS LEFT</small>${g.balls}</div>`; }
+  const batX = () => W * .22, bowlX = () => W * .82, groundY = () => H * .68;
+  function bowl() { phase = "run"; t0 = performance.now(); ball = { dur: 1100 + Math.random() * 500 }; }
+  function hit() {
+    if (phase !== "ball") { return; }
+    const p = (performance.now() - t0) / ball.dur, off = p - 1;
+    swing = 1; let r;
+    const a = Math.abs(off);
+    r = a < .03 ? 6 : a < .07 ? 4 : a < .12 ? 2 : a < .2 ? 1 : 0;
+    document.getElementById("mark").style.left = Math.max(0, Math.min(100, 50 + off * 250)) + "%";
+    finish(r);
+  }
+  function finish(r) {
+    phase = "done"; g.balls--; if (r === 0) g.wk++; else g.runs += r;
+    const L = LINES[r]; document.getElementById("com").textContent = L[Math.floor(Math.random() * L.length)];
+    ball.hit = r; ball.ht = performance.now(); board();
+    setTimeout(() => { if (g.balls <= 0 || g.wk >= 3) end(); else bowl(); }, 1500);
+  }
+  function end() {
+    phase = "idle"; const ov = document.getElementById("ov"); ov.hidden = false;
+    ov.innerHTML = `<div><h1>Innings over</h1><p><b style="font-size:28px">${g.runs}/${g.wk}</b> in ${12 - g.balls} balls</p><button id="go">Play again</button></div>`;
+    document.getElementById("go").onclick = start;
+  }
+  function start() { document.getElementById("ov").hidden = true; reset(); bowl(); }
+  document.getElementById("go").onclick = start;
+  addEventListener("keydown", e => { if (e.code === "Space") { e.preventDefault(); hit(); } });
+  cv.addEventListener("pointerdown", hit);
+  function person(x, y, col, bat) {
+    cx.fillStyle = col; cx.fillRect(x - 10, y - 70, 20, 40); cx.beginPath(); cx.arc(x, y - 82, 12, 0, 7); cx.fillStyle = "#F4C7A1"; cx.fill();
+    cx.strokeStyle = "#fff"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(x - 6, y - 30); cx.lineTo(x - 8, y); cx.moveTo(x + 6, y - 30); cx.lineTo(x + 8, y); cx.stroke();
+    if (bat) { cx.save(); cx.translate(x + 10, y - 50); cx.rotate(-1.2 + swing * 2.4); cx.fillStyle = "#C9A66B"; cx.fillRect(0, -4, 46, 9); cx.restore(); }
+  }
+  function draw(now) {
+    cx.fillStyle = "#0B1D3A"; cx.fillRect(0, 0, W, H);
+    for (const x of [W * .1, W * .9]) { cx.fillStyle = "#FFF7C2"; cx.fillRect(x - 3, 30, 6, H * .3); cx.beginPath(); cx.arc(x, 30, 16, 0, 7); cx.fill(); }
+    cx.fillStyle = "#2E7D32"; cx.fillRect(0, H * .45, W, H); cx.fillStyle = "#C9A66B"; cx.fillRect(W * .15, groundY() - 14, W * .72, 28);
+    cx.fillStyle = "#fff"; for (let i = 0; i < 3; i++) cx.fillRect(batX() - 30 + i * 7, groundY() - 50, 4, 50);
+    swing = Math.max(0, swing - .06);
+    person(batX(), groundY(), "#1E40AF", true);
+    let bx = bowlX();
+    if (phase === "run") { const p = (now - t0) / 600; bx = bowlX() + 60 - p * 60; if (p >= 1) { phase = "ball"; t0 = now; } }
+    person(bx, groundY(), "#B91C1C", false);
+    if (ball && (phase === "ball" || phase === "done")) {
+      let x, y;
+      if (phase === "ball") { const p = (now - t0) / ball.dur; x = bowlX() - (bowlX() - batX()) * p; y = groundY() - 70 + Math.sin(Math.min(p, 1) * Math.PI) * -40 + (p > .7 ? (p - .7) * 120 : 0); if (p > 1.25) { document.getElementById("mark").style.left = "100%"; finish(0); } }
+      else { const q = (now - ball.ht) / 1000; if (ball.hit) { x = batX() + q * W * (ball.hit / 6) * 1.4; y = groundY() - 60 - Math.sin(Math.min(q, 1) * Math.PI) * H * .3 * (ball.hit / 6); } else { x = batX() - 20; y = groundY() - 30; } }
+      cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fillStyle = "#DC2626"; cx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  reset(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

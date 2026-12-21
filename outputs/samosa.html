@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch the Samosas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: #FFD36E; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .ui { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: #2B1B0E; font-family: Nunito, sans-serif; pointer-events: none; }
+  .card { background: #FFF8E8; border: 4px solid #2B1B0E; border-radius: 22px; padding: 26px 30px; box-shadow: 0 8px 0 #2B1B0E; pointer-events: auto; max-width: 340px; }
+  h1 { font: 400 44px/1 'Lilita One', sans-serif; margin: 0 0 8px; color: #D7263D; }
+  p { margin: 6px 0; }
+  button { margin-top: 14px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 99px; background: #D7263D; color: #fff; font: 400 22px 'Lilita One', sans-serif; cursor: pointer; }
+  .pause { position: fixed; top: 12px; right: 12px; min-height: 44px; margin: 0; padding: 0 16px; font-size: 18px; z-index: 2; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button class="pause" id="pause" hidden>Pause</button>
+<div class="ui" id="ui"><div class="card"><h1>Catch the Samosas!</h1><p>Move with ← → or drag. Catch samosas, dodge chillies. Golden samosas are worth 5.</p><button id="go">Play</button></div></div>
+<script>
+(() => {
+  const cv = document.getElementById("c"), cx = cv.getContext("2d"), ui = document.getElementById("ui");
+  let W, H, dpr; const fit = () => { dpr = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }; addEventListener("resize", fit); fit();
+  let best = 0; try { best = +localStorage.getItem("samosa-best") || 0; } catch (e) {}
+  let st, keys = {}, last = 0, running = false, paused = false;
+  function reset() { st = { x: W / 2, score: 0, lives: 3, level: 1, items: [], t: 0, spawn: 0, shake: 0, pops: [], banner: 0 }; }
+  addEventListener("keydown", e => { keys[e.key] = true; if (e.key === "p" || e.key === "P") togglePause(); });
+  addEventListener("keyup", e => keys[e.key] = false);
+  cv.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") st.x = e.clientX; });
+  cv.addEventListener("pointerdown", e => { st.x = e.clientX; });
+  function spawn() {
+    const r = Math.random(), type = r < .06 ? "gold" : r < .3 ? "chilli" : "samosa";
+    st.items.push({ x: 30 + Math.random() * (W - 60), y: -30, type, v: (120 + st.level * 35) * (.8 + Math.random() * .4), rot: Math.random() * 6 });
+  }
+  function tri(x, y, s, fill) { cx.beginPath(); cx.moveTo(x, y - s); cx.lineTo(x + s, y + s * .8); cx.lineTo(x - s, y + s * .8); cx.closePath(); cx.fillStyle = fill; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = "#7A4A14"; cx.stroke(); for (let i = -2; i <= 2; i++) { cx.beginPath(); cx.arc(x + i * s * .35, y + s * .8, 3, 0, 7); cx.fillStyle = "#7A4A14"; cx.fill(); } }
+  function chilli(x, y) { cx.save(); cx.translate(x, y); cx.rotate(.5); cx.beginPath(); cx.ellipse(0, 0, 26, 9, 0, 0, 7); cx.fillStyle = "#C1121F"; cx.fill(); cx.strokeStyle = "#5c0a10"; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = "#2D9B3A"; cx.fillRect(-32, -4, 10, 8); cx.restore(); }
+  function draw() {
+    cx.save(); if (st.shake > 0) cx.translate((Math.random() - .5) * 10, (Math.random() - .5) * 10);
+    cx.fillStyle = "#FFD36E"; cx.fillRect(-10, -10, W + 20, H + 20);
+    cx.fillStyle = "#D7263D"; for (let i = 0; i < W / 60 + 1; i++) { cx.beginPath(); cx.moveTo(i * 60, 0); cx.lineTo(i * 60 + 60, 0); cx.lineTo(i * 60 + 30, 34); cx.fill(); }
+    cx.fillStyle = "#E9B34A"; cx.fillRect(0, H - 40, W, 40);
+    for (const it of st.items) { if (it.type === "chilli") chilli(it.x, it.y); else tri(it.x, it.y, 22, it.type === "gold" ? "#FFD700" : "#E1A23B"); }
+    cx.beginPath(); cx.ellipse(st.x, H - 70, 64, 16, 0, 0, 7); cx.fillStyle = "#fff"; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = "#2B1B0E"; cx.stroke();
+    cx.beginPath(); cx.ellipse(st.x, H - 74, 44, 9, 0, 0, 7); cx.strokeStyle = "#ddd"; cx.lineWidth = 2; cx.stroke();
+    for (const p of st.pops) { cx.globalAlpha = Math.max(0, p.life); cx.font = "28px 'Lilita One', sans-serif"; cx.fillStyle = p.c; cx.textAlign = "center"; cx.fillText(p.t, p.x, p.y); cx.globalAlpha = 1; }
+    cx.font = "26px 'Lilita One', sans-serif"; cx.fillStyle = "#2B1B0E"; cx.textAlign = "left";
+    cx.fillText(`Score ${st.score}   Level ${st.level}`, 16, 66); cx.fillText("♥".repeat(st.lives), 16, 98);
+    if (st.banner > 0) { cx.globalAlpha = Math.min(1, st.banner); cx.font = "56px 'Lilita One', sans-serif"; cx.textAlign = "center"; cx.fillStyle = "#D7263D"; cx.fillText("Level up!", W / 2, H / 2); cx.globalAlpha = 1; }
+    cx.restore();
+  }
+  function step(dt) {
+    const sp = 520; if (keys.ArrowLeft || keys.a) st.x -= sp * dt; if (keys.ArrowRight || keys.d) st.x += sp * dt;
+    st.x = Math.max(60, Math.min(W - 60, st.x));
+    st.spawn -= dt; if (st.spawn <= 0) { spawn(); st.spawn = Math.max(.35, 1.1 - st.level * .1); }
+    for (const it of st.items) it.y += it.v * dt;
+    st.items = st.items.filter(it => {
+      if (it.y > H - 90 && it.y < H - 50 && Math.abs(it.x - st.x) < 70) {
+        if (it.type === "chilli") { st.lives--; st.shake = .35; st.pops.push({ t: "-1 ♥", x: it.x, y: it.y, life: 1, c: "#C1121F" }); }
+        else { const g = it.type === "gold" ? 5 : 1; const before = Math.floor(st.score / 10); st.score += g; st.pops.push({ t: "+" + g, x: it.x, y: it.y - 20, life: 1, c: "#2B1B0E" }); if (Math.floor(st.score / 10) > before) { st.level++; st.banner = 1.4; } }
+        return false;
+      }
+      return it.y < H + 40;
+    });
+    st.pops.forEach(p => { p.y -= 40 * dt; p.life -= dt * 1.2; }); st.pops = st.pops.filter(p => p.life > 0);
+    st.shake -= dt; st.banner -= dt;
+    if (st.lives <= 0) over();
+  }
+  function loop(t) { if (!running) return; const dt = Math.min(.05, (t - last) / 1000); last = t; if (!paused) step(dt); draw(); if (running) requestAnimationFrame(loop); }
+  function start() { reset(); ui.hidden = true; running = true; paused = false; document.getElementById("pause").hidden = false; last = performance.now(); requestAnimationFrame(loop); }
+  function over() { running = false; document.getElementById("pause").hidden = true; best = Math.max(best, st.score); try { localStorage.setItem("samosa-best", best); } catch (e) {} ui.hidden = false; ui.innerHTML = `<div class="card"><h1>Game over</h1><p>Score: <b>${st.score}</b></p><p>Best: <b>${best}</b></p><button id="go">Play again</button></div>`; document.getElementById("go").onclick = start; }
+  function togglePause() { if (!running) return; paused = !paused; document.getElementById("pause").textContent = paused ? "Resume" : "Pause"; }
+  document.getElementById("pause").onclick = togglePause;
+  document.getElementById("go").onclick = start;
+  reset(); draw();
+})();
+</script>
+</body>
+</html>

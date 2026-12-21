@@ -293,7 +293,7 @@ window.PROMPTS = [
     r: ["Add a small 'Now playing / Now learning' status pill under my bio", "Add a click counter on each link stored in localStorage", "Add a confetti burst when the avatar is tapped"] },
 
   // ---------------- GAMES ----------------
-  { c: "Games", l: "Starter", t: "Catch the samosas",
+  { c: "Games", l: "Starter", t: "Catch the samosas", out: "outputs/samosa.html",
     role: "You are a game developer who makes polished casual browser games.",
     goal: "Build a 'Catch the samosas' arcade game on an HTML canvas.",
     f: ["A plate at the bottom moves left and right with the arrow keys, A/D keys, or by dragging on a phone.",
@@ -310,7 +310,7 @@ window.PROMPTS = [
     ck: ["The game is playable with keyboard and with touch.", "Speed increases are noticeable but fair.", "The best score survives a refresh."],
     r: ["Add a power-up 'chai cup' that slows everything down for 5 seconds", "Add simple Web Audio sounds for catch, miss and game over", "Add a combo meter that doubles points after 5 catches in a row"] },
 
-  { c: "Games", l: "Level up", t: "Cricket timing challenge",
+  { c: "Games", l: "Level up", t: "Cricket timing challenge", out: "outputs/cricket.html",
     role: "You are a sports game developer.",
     goal: "Build a cricket batting game where timing your shot decides the runs.",
     f: ["A side view of a pitch with stumps, a batter and a bowler drawn with canvas shapes.",
@@ -325,7 +325,7 @@ window.PROMPTS = [
     ck: ["Timing windows feel fair and consistent.", "The match ends correctly after 12 balls or 3 wickets.", "Tapping works on phones."],
     r: ["Add a 'Super Over' mode with 6 balls and a target to chase", "Add a 'Best innings' leaderboard of the top 5 scores in localStorage", "Make the bowler bowl a slower ball sometimes"] },
 
-  { c: "Games", l: "Starter", t: "The button that runs away",
+  { c: "Games", l: "Starter", t: "The button that runs away", out: "outputs/runaway.html",
     role: "You are a playful web developer who makes funny interactive toys.",
     goal: "Build a joke page with a big 'Click me to win!' button that runs away from the mouse.",
     f: ["When the pointer comes within 100px, the button jumps to a random spot on the screen, staying fully visible.",
@@ -339,7 +339,7 @@ window.PROMPTS = [
     ck: ["The button never goes off screen.", "The win state can be reached on both desktop and phone.", "A 'Play again' button resets everything."],
     r: ["Make the button shrink a little every time it escapes", "Give the button googly eyes that follow the mouse", "Add a timer that shows how long it took to win"] },
 
-  { c: "Games", l: "Starter", t: "Science memory match",
+  { c: "Games", l: "Starter", t: "Science memory match", out: "outputs/memory.html",
     role: "You are a teacher who designs learning games.",
     goal: "Build a memory card game about [SUBJECT=Chemistry] for Class [CLASS].",
     f: ["A 4 by 4 grid of 16 face-down cards (8 pairs). Each pair is a term and its match, for example 'Na' and 'Sodium'.",
@@ -354,7 +354,7 @@ window.PROMPTS = [
     ck: ["You cannot flip more than 2 cards at once.", "The shuffle is random every game.", "Cards are big enough to tap on a phone."],
     r: ["Let me type my own pairs in a small editor so I can make it for any subject", "Add a 2-player mode that takes turns and keeps score", "Add a 'peek' power-up that shows all cards for 1 second, usable once"] },
 
-  { c: "Games", l: "Level up", t: "TV quiz show",
+  { c: "Games", l: "Level up", t: "TV quiz show", out: "outputs/quizshow.html",
     role: "You are a TV game show designer.",
     goal: "Build a quiz show game with 10 questions on [SUBJECT=Class 10 Science].",
     f: ["One question at a time with 4 answer buttons. A 30-second timer bar shrinks for each question.",
@@ -369,7 +369,7 @@ window.PROMPTS = [
     ck: ["All 10 questions have exactly one correct answer.", "Lifelines can only be used once.", "The timer stops when an answer is locked."],
     r: ["Add a 'Phone a friend' lifeline that shows a hint", "Shuffle the answer order every time", "Add sound effects for lock-in, correct and wrong with the Web Audio API"] },
 
-  { c: "Games", l: "Boss", t: "Platform jumper",
+  { c: "Games", l: "Boss", t: "Platform jumper", out: "outputs/platformer.html",
     role: "You are an expert indie game developer.",
     goal: "Build a 2D side-scrolling platform game on canvas with 3 levels.",
     f: ["A small hero with personality (big eyes, scarf that flows) who runs and jumps with arrow keys and Space, plus on-screen buttons on phones.",
@@ -385,7 +385,7 @@ window.PROMPTS = [
     ck: ["The hero never falls through platforms.", "All 3 levels can be completed.", "Touch buttons work and don't cover the action."],
     r: ["Add a double-jump power-up that lasts one level", "Add a simple level editor: click the grid to place blocks, then play it", "Add a speedrun timer with a best time saved in localStorage"] },
 
-  { c: "Games", l: "Level up", t: "Typing race",
+  { c: "Games", l: "Level up", t: "Typing race", out: "outputs/typing.html",
     role: "You are a game developer who makes educational games.",
     goal: "Build a typing race game where my car moves as I type correctly.",
     f: ["Two cars on a road: mine moves forward as I type the sentence correctly; a computer car moves at a steady speed.",
@@ -400,7 +400,7 @@ window.PROMPTS = [
     ck: ["WPM uses the standard formula (characters ÷ 5 ÷ minutes).", "Backspace works correctly.", "It also works with a phone keyboard."],
     r: ["Add a 'ghost car' of my best race", "Add a Hindi sentence mode", "Add a leaderboard of my top 5 races"] },
 
-  { c: "Games", l: "Level up", t: "Space defender",
+  { c: "Games", l: "Level up", t: "Space defender", out: "outputs/spacedefender.html",
     role: "You are an arcade game developer inspired by classic space shooters.",
     goal: "Build a vertical space shooter on canvas.",
     f: ["My ship moves left and right (arrow keys or drag) and fires with Space or by holding a finger on the screen.",
@@ -416,7 +416,7 @@ window.PROMPTS = [
     ck: ["It runs at a smooth frame rate on a laptop.", "Touch controls work.", "Power-ups show a timer while active."],
     r: ["Add a boss ship every 5 waves with a health bar", "Add retro sound effects with the Web Audio API", "Add a pause menu with a volume slider"] },
 
-  { c: "Games", l: "Starter", t: "Number merge puzzle",
+  { c: "Games", l: "Starter", t: "Number merge puzzle", out: "outputs/merge.html",
     role: "You are a puzzle game designer.",
     goal: "Build a sliding number-merge puzzle on a 4 by 4 grid, where matching tiles combine to reach 2048.",
     f: ["Arrow keys or swipes slide all tiles in one direction; two tiles with the same number merge into their sum.",
@@ -431,7 +431,7 @@ window.PROMPTS = [
     ck: ["Merging follows the real rules (a tile only merges once per move).", "Swipes work on phones without scrolling the page.", "Undo restores the board and the score."],
     r: ["Add a 5 by 5 mode", "Replace numbers with chemistry elements that combine", "Add a move counter and a timer"] },
 
-  { c: "Games", l: "Level up", t: "Unbeatable tic-tac-toe",
+  { c: "Games", l: "Level up", t: "Unbeatable tic-tac-toe", out: "outputs/tictactoe.html",
     role: "You are a game AI developer and a teacher.",
     goal: "Build tic-tac-toe where you play against a computer that cannot be beaten, and that explains its thinking.",
     f: ["A 3 by 3 board. I am X, the computer is O. I can choose who goes first.",
@@ -446,7 +446,7 @@ window.PROMPTS = [
     ck: ["On Impossible, the computer never loses.", "Draws are detected correctly.", "Comment the minimax function so a student can understand it."],
     r: ["Add a 4 by 4 board mode", "Show the minimax score for every empty cell when I hover", "Add a replay that steps through the last game"] },
 
-  { c: "Games", l: "Starter", t: "Five-letter word guess",
+  { c: "Games", l: "Starter", t: "Five-letter word guess", out: "outputs/wordguess.html",
     role: "You are a word-game designer.",
     goal: "Build a daily word-guessing game with five-letter words.",
     f: ["A 6-row by 5-column grid. Type guesses with the keyboard or an on-screen keyboard.",

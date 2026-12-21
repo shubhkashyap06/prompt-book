@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemistry Memory Match</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&family=Manrope:wght@500;800&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  :root { --lab:#F8FAFC; --teal:#0E7490; --org:#F97316; --ink:#0F172A; --ok:#16A34A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--lab); color: var(--ink); font: 500 16px/1.5 Manrope, sans-serif; padding: 24px 16px 40px; background-image: linear-gradient(#E2E8F0 1px, transparent 1px), linear-gradient(90deg, #E2E8F0 1px, transparent 1px); background-size: 28px 28px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-weight: 800; font-size: clamp(28px, 5vw, 40px); margin: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 12px 0 16px; }
+  .bar b { color: var(--teal); }
+  .diff { display: flex; gap: 6px; margin-left: auto; }
+  .diff button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; font: 800 14px Manrope, sans-serif; cursor: pointer; }
+  .diff button[aria-pressed=true] { background: var(--ink); color: #fff; }
+  .grid { display: grid; gap: 10px; }
+  .card { aspect-ratio: 1 / 1; perspective: 700px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .in { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .card.up .in, .card.done .in { transform: rotateY(180deg); }
+  .f, .b { position: absolute; inset: 0; border-radius: 12px; display: grid; place-items: center; backface-visibility: hidden; border: 2px solid var(--ink); }
+  .f { background: var(--teal); color: #CFFAFE; font: 700 26px 'Space Mono', monospace; }
+  .b { background: #fff; transform: rotateY(180deg); font: 700 clamp(14px, 3.2vw, 24px) 'Space Mono', monospace; padding: 6px; text-align: center; line-height: 1.1; }
+  .card.done .b { background: #DCFCE7; border-color: var(--ok); box-shadow: 0 0 0 3px rgba(22,163,74,.25); }
+  .fact { min-height: 48px; margin: 14px 0 0; padding: 12px 14px; background: #fff; border-left: 4px solid var(--org); border-radius: 8px; }
+  .win { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: grid; place-items: center; }
+  .win div { background: #fff; border-radius: 18px; padding: 26px; text-align: center; max-width: 340px; }
+  .win h2 { margin: 0; font-size: 32px; } .stars { font-size: 40px; color: var(--org); letter-spacing: 6px; }
+  .win button { min-height: 50px; padding: 0 26px; border: 0; border-radius: 99px; background: var(--teal); color: #fff; font: 800 17px Manrope, sans-serif; cursor: pointer; margin-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { .in { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chemistry Memory Match</h1>
+  <div class="bar"><span>Moves: <b id="mv">0</b></span><span>Time: <b id="tm">0s</b></span><div class="diff" id="diff"></div></div>
+  <div class="grid" id="grid"></div>
+  <p class="fact" id="fact" aria-live="polite">Flip two cards. Match each symbol to its element.</p>
+</main>
+<div class="win" id="win" hidden></div>
+<script>
+(() => {
+  const PAIRS = [["Na", "Sodium", "Sodium reacts so strongly with water that it fizzes and can catch fire."], ["Fe", "Iron", "Iron is the main metal in steel and in the haemoglobin of your blood."], ["O", "Oxygen", "Oxygen makes up about 21% of the air we breathe."], ["H", "Hydrogen", "Hydrogen is the lightest and most common element in the universe."], ["Au", "Gold", "Gold's symbol Au comes from the Latin word aurum."], ["Cu", "Copper", "Copper conducts electricity well, so it's used in wires."], ["K", "Potassium", "Bananas are a good source of potassium."], ["C", "Carbon", "Diamond and graphite are both pure carbon."], ["Ag", "Silver", "Silver's symbol Ag comes from argentum."], ["Ca", "Calcium", "Calcium keeps bones and teeth strong."], ["N", "Nitrogen", "Nitrogen makes up about 78% of the air."], ["Pb", "Lead", "Lead's symbol Pb comes from plumbum."]];
+  const SIZES = { Easy: 6, Medium: 8, Hard: 12 };
+  let size = "Medium", deck, open = [], moves = 0, t0, timer, matched = 0, lock = false;
+  const grid = document.getElementById("grid"), diff = document.getElementById("diff");
+  diff.innerHTML = Object.keys(SIZES).map(k => `<button aria-pressed="${k === size}" data-k="${k}">${k}</button>`).join("");
+  diff.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; size = b.dataset.k; diff.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); start(); });
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function start() {
+    const pairs = shuffle(PAIRS.slice()).slice(0, SIZES[size]);
+    deck = shuffle(pairs.flatMap((p, i) => [{ k: i, t: p[0], fact: p[2] }, { k: i, t: p[1], fact: p[2] }]));
+    open = []; moves = 0; matched = 0; lock = false; clearInterval(timer); t0 = null;
+    document.getElementById("mv").textContent = 0; document.getElementById("tm").textContent = "0s";
+    const cols = deck.length > 16 ? 6 : 4; grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    grid.innerHTML = deck.map((c, i) => `<button class="card" data-i="${i}" aria-label="Hidden card"><div class="in"><div class="f">?</div><div class="b">${c.t}</div></div></button>`).join("");
+    document.getElementById("win").hidden = true;
+  }
+  grid.addEventListener("click", e => {
+    const b = e.target.closest(".card"); if (!b || lock || b.classList.contains("up") || b.classList.contains("done")) return;
+    if (!t0) { t0 = Date.now(); timer = setInterval(() => document.getElementById("tm").textContent = Math.round((Date.now() - t0) / 1000) + "s", 500); }
+    b.classList.add("up"); b.setAttribute("aria-label", deck[b.dataset.i].t); open.push(b);
+    if (open.length === 2) {
+      moves++; document.getElementById("mv").textContent = moves;
+      const [x, y] = open.map(o => deck[o.dataset.i]);
+      if (x.k === y.k) { open.forEach(o => { o.classList.remove("up"); o.classList.add("done"); }); open = []; matched++; document.getElementById("fact").textContent = "✔ " + x.fact; if (matched === deck.length / 2) win(); }
+      else { lock = true; setTimeout(() => { open.forEach(o => { o.classList.remove("up"); o.setAttribute("aria-label", "Hidden card"); }); open = []; lock = false; }, 1000); }
+    }
+  });
+  function win() {
+    clearInterval(timer); const secs = Math.round((Date.now() - t0) / 1000), n = deck.length / 2;
+    const stars = moves <= n * 1.5 ? 3 : moves <= n * 2.2 ? 2 : 1;
+    const w = document.getElementById("win"); w.hidden = false;
+    w.innerHTML = `<div><h2>You win!</h2><div class="stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div><p>${moves} moves · ${secs} seconds</p><button id="again">Play again</button></div>`;
+    document.getElementById("again").onclick = start;
+  }
+  start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space Defender</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: #05010F; overflow: hidden; touch-action: none; font-family: Orbitron, sans-serif; color: #9BF6A0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .ov { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5,1,15,.7); text-align: center; }
+  .ov div { border: 2px solid #3AF0FF; padding: 26px; max-width: 380px; box-shadow: 0 0 30px rgba(58,240,255,.35); background: #0A0620; }
+  .ov h1 { color: #3AF0FF; margin: 0 0 10px; font-size: 30px; }
+  .ov p { color: #E8E8FF; font: 15px/1.5 system-ui, sans-serif; }
+  .ov button { min-height: 50px; padding: 0 26px; border: 2px solid #FF3EA5; background: transparent; color: #FF3EA5; font: 700 17px Orbitron, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ov" id="ov"><div><h1>SPACE DEFENDER</h1><p>Move with ← → or drag. Fire with Space, or hold your finger on the screen. Grab power-ups: triple shot, shield, slow-mo.</p><button id="go">Launch</button></div></div>
+<script>
+(() => {
+  const cv = document.getElementById("c"), cx = cv.getContext("2d");
+  let W, H; const fit = () => { const d = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); }; addEventListener("resize", fit); fit();
+  const stars = [0, 1, 2].map(l => Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), l })));
+  const keys = {}; let S, best = 0, running = false, touching = false; try { best = +localStorage.getItem("sd-best") || 0; } catch (e) {}
+  addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "Space") e.preventDefault(); }); addEventListener("keyup", e => keys[e.code] = false);
+  cv.addEventListener("pointerdown", e => { touching = true; if (S) S.x = e.clientX; }); cv.addEventListener("pointermove", e => { if (touching && S) S.x = e.clientX; }); addEventListener("pointerup", () => touching = false);
+  const pool = (n, f) => Array.from({ length: n }, f);
+  function reset() { S = { x: W / 2, lives: 3, score: 0, wave: 0, cd: 0, bullets: pool(80, () => ({ on: false })), eb: pool(60, () => ({ on: false })), parts: pool(300, () => ({ on: false })), enemies: [], pow: [], fx: { triple: 0, shield: 0, slow: 0 }, shake: 0, inv: 0 }; nextWave(); }
+  function nextWave() {
+    S.wave++; const rows = Math.min(5, 2 + Math.floor(S.wave / 2)), cols = Math.min(9, 5 + S.wave);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) S.enemies.push({ hx: (c + .5) / cols, hy: 60 + r * 46, x: W / 2, y: -40 - r * 40, hp: 1 + Math.floor(S.wave / 4), t: Math.random() * 6, col: r % 2 ? "#FFB800" : "#FF3EA5", dive: 0 });
+  }
+  const take = (arr) => arr.find(o => !o.on);
+  function boom(x, y, col, n = 18) { for (let i = 0; i < n; i++) { const p = take(S.parts); if (!p) return; Object.assign(p, { on: true, x, y, vx: (Math.random() - .5) * 300, vy: (Math.random() - .5) * 300, life: .6, col }); } }
+  function fire() { const sp = S.fx.triple > 0 ? [-.25, 0, .25] : [0]; sp.forEach(a => { const b = take(S.bullets); if (b) Object.assign(b, { on: true, x: S.x, y: H - 80, vx: a * 400, vy: -700 }); }); S.cd = .18; }
+  function step(dt) {
+    const sl = S.fx.slow > 0 ? .45 : 1;
+    if (keys.ArrowLeft) S.x -= 420 * dt; if (keys.ArrowRight) S.x += 420 * dt; S.x = Math.max(24, Math.min(W - 24, S.x));
+    S.cd -= dt; if ((keys.Space || touching) && S.cd <= 0) fire();
+    for (const k in S.fx) S.fx[k] = Math.max(0, S.fx[k] - dt); S.inv -= dt; S.shake -= dt;
+    for (const b of S.bullets) if (b.on) { b.x += b.vx * dt; b.y += b.vy * dt; if (b.y < -10) b.on = false; }
+    for (const b of S.eb) if (b.on) { b.y += b.vy * dt * sl; if (b.y > H + 10) b.on = false; else if (Math.abs(b.x - S.x) < 18 && Math.abs(b.y - (H - 60)) < 18) { b.on = false; hurt(); } }
+    for (const e of S.enemies) {
+      e.t += dt * sl; const tx = e.hx * W + Math.sin(e.t) * 30, ty = e.hy;
+      if (e.dive > 0) { e.dive -= dt; e.y += 260 * dt * sl; e.x += Math.sin(e.t * 3) * 3; if (e.y > H + 40) { e.y = -30; e.dive = 0; } }
+      else { e.x += (tx - e.x) * Math.min(1, dt * 2 * sl); e.y += (ty - e.y) * Math.min(1, dt * 2 * sl); if (Math.random() < .0015 * S.wave) e.dive = 4; }
+      if (Math.random() < .0018 * (1 + S.wave * .3) * sl) { const b = take(S.eb); if (b) Object.assign(b, { on: true, x: e.x, y: e.y + 14, vy: 260 }); }
+      for (const b of S.bullets) if (b.on && Math.abs(b.x - e.x) < 18 && Math.abs(b.y - e.y) < 16) { b.on = false; e.hp--; if (e.hp <= 0) { e.dead = true; S.score += 10; boom(e.x, e.y, e.col); if (Math.random() < .12) S.pow.push({ x: e.x, y: e.y, k: ["triple", "shield", "slow"][Math.floor(Math.random() * 3)] }); } }
+      if (!e.dead && Math.abs(e.x - S.x) < 24 && Math.abs(e.y - (H - 60)) < 22) { e.dead = true; boom(e.x, e.y, e.col); hurt(); }
+    }
+    S.enemies = S.enemies.filter(e => !e.dead);
+    for (const p of S.pow) { p.y += 120 * dt; if (Math.abs(p.x - S.x) < 26 && Math.abs(p.y - (H - 60)) < 26) { S.fx[p.k] = 8; p.gone = true; } }
+    S.pow = S.pow.filter(p => !p.gone && p.y < H + 20);
+    for (const p of S.parts) if (p.on) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) p.on = false; }
+    if (!S.enemies.length) nextWave();
+  }
+  function hurt() { if (S.fx.shield > 0 || S.inv > 0) return; S.lives--; S.shake = .3; S.inv = 1.2; boom(S.x, H - 60, "#3AF0FF", 30); if (S.lives <= 0) over(); }
+  function ship(x, y, col) { cx.fillStyle = col; cx.beginPath(); cx.moveTo(x, y - 20); cx.lineTo(x + 18, y + 14); cx.lineTo(x, y + 6); cx.lineTo(x - 18, y + 14); cx.closePath(); cx.fill(); }
+  function draw(dt) {
+    cx.save(); if (S && S.shake > 0) cx.translate((Math.random() - .5) * 10, (Math.random() - .5) * 10);
+    cx.fillStyle = "#05010F"; cx.fillRect(-10, -10, W + 20, H + 20);
+    stars.forEach(L => L.forEach(s => { s.y = (s.y + dt * (.02 + s.l * .05)) % 1; cx.fillStyle = `rgba(255,255,255,${.3 + s.l * .3})`; cx.fillRect(s.x * W, s.y * H, 1 + s.l, 1 + s.l); }));
+    if (S) {
+      cx.shadowBlur = 12;
+      for (const e of S.enemies) { cx.shadowColor = e.col; cx.fillStyle = e.col; cx.beginPath(); cx.moveTo(e.x - 16, e.y - 8); cx.lineTo(e.x + 16, e.y - 8); cx.lineTo(e.x + 10, e.y + 10); cx.lineTo(e.x, e.y + 4); cx.lineTo(e.x - 10, e.y + 10); cx.fill(); }
+      cx.shadowColor = "#fff"; cx.fillStyle = "#fff"; for (const b of S.bullets) if (b.on) cx.fillRect(b.x - 2, b.y - 8, 4, 14);
+      cx.fillStyle = "#FFB800"; for (const b of S.eb) if (b.on) cx.fillRect(b.x - 3, b.y - 3, 6, 10);
+      for (const p of S.pow) { cx.shadowColor = "#9BF6A0"; cx.strokeStyle = "#9BF6A0"; cx.lineWidth = 2; cx.strokeRect(p.x - 12, p.y - 12, 24, 24); cx.fillStyle = "#9BF6A0"; cx.font = "12px Orbitron"; cx.textAlign = "center"; cx.fillText(p.k[0].toUpperCase(), p.x, p.y + 4); }
+      if (S.inv <= 0 || Math.floor(S.inv * 10) % 2) { cx.shadowColor = "#3AF0FF"; ship(S.x, H - 60, "#3AF0FF"); }
+      if (S.fx.shield > 0) { cx.strokeStyle = "#9BF6A0"; cx.lineWidth = 2; cx.beginPath(); cx.arc(S.x, H - 58, 32, 0, 7); cx.stroke(); }
+      cx.shadowBlur = 0;
+      for (const p of S.parts) if (p.on) { cx.globalAlpha = p.life / .6; cx.fillStyle = p.col; cx.fillRect(p.x, p.y, 3, 3); cx.globalAlpha = 1; }
+      cx.fillStyle = "#9BF6A0"; cx.font = "16px Orbitron"; cx.textAlign = "left";
+      cx.fillText(`SCORE ${S.score}  WAVE ${S.wave}  LIVES ${S.lives}  BEST ${best}`, 14, 28);
+      let y = 52; for (const k in S.fx) if (S.fx[k] > 0) { cx.fillText(`${k.toUpperCase()} ${S.fx[k].toFixed(1)}s`, 14, y); y += 22; }
+    }
+    cx.restore();
+  }
+  let last = performance.now();
+  function loop(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; if (running) step(dt); draw(dt); requestAnimationFrame(loop); }
+  function over() { running = false; best = Math.max(best, S.score); try { localStorage.setItem("sd-best", best); } catch (e) {} const ov = document.getElementById("ov"); ov.hidden = false; ov.innerHTML = `<div><h1>GAME OVER</h1><p>Score ${S.score} · Wave ${S.wave} · Best ${best}</p><button id="go">Play again</button></div>`; document.getElementById("go").onclick = start; }
+  function start() { reset(); running = true; document.getElementById("ov").hidden = true; }
+  document.getElementById("go").onclick = start;
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
