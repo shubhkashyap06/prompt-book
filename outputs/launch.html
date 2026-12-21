@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroDesk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;700&family=Instrument+Serif:ital@1&display=swap">
+<style>
+  :root { --bk:#0A0A0A; --gr:#1C1C1E; --warm:#FFD58A; --cool:#CFE8FF; --tx:#F5F5F7; --light: var(--warm); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bk); color: var(--tx); font: 17px/1.55 'Instrument Sans', system-ui, sans-serif; }
+  em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; }
+  .note { text-align: center; font-size: 13px; color: #8E8E93; padding: 8px; background: #111; }
+  .hero { min-height: 160vh; position: relative; }
+  .stick { position: sticky; top: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; justify-items: center; padding-top: 8vh; text-align: center; overflow: hidden; }
+  h1 { font-size: clamp(56px, 11vw, 150px); line-height: .9; margin: 0; letter-spacing: -.03em; font-weight: 700; }
+  .stick p { font-size: 21px; color: #A1A1A6; margin: 14px 0 0; }
+  .lamp { width: min(460px, 80vw); align-self: end; margin-bottom: -2vh; }
+  .glow { transition: opacity .2s; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: clamp(60px, 8vw, 120px) max(5vw, 18px); }
+  h2 { font-size: clamp(36px, 5vw, 64px); line-height: 1; margin: 0 0 30px; letter-spacing: -.02em; }
+  .bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 170px; gap: 14px; }
+  .tile { background: var(--gr); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .tile b { font-size: 22px; } .tile span { color: #A1A1A6; font-size: 15px; }
+  .t1 { grid-column: span 2; grid-row: span 2; background: radial-gradient(circle at 70% 30%, rgba(255,213,138,.35), transparent 60%), var(--gr); }
+  .t1 b { font-size: 34px; }
+  .t4 { grid-column: span 2; }
+  .pick { display: flex; gap: 14px; align-items: center; margin: 10px 0 0; }
+  .pick button { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+  .pick button[aria-pressed=true] { border-color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 16px 0; border-bottom: 1px solid #2C2C2E; } td:last-child { text-align: right; color: #A1A1A6; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cmp div { background: var(--gr); border-radius: 22px; padding: 24px; }
+  .cmp li { margin: 8px 0; list-style: none; } .cmp ul { padding: 0; margin: 0; }
+  .order { text-align: center; }
+  .order .price { font-size: 56px; font-weight: 700; }
+  .q { display: inline-flex; align-items: center; gap: 16px; margin: 16px; background: var(--gr); border-radius: 99px; padding: 6px; }
+  .q button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #2C2C2E; color: #fff; font-size: 20px; cursor: pointer; }
+  .buy { min-height: 54px; padding: 0 30px; border-radius: 99px; border: 0; background: var(--tx); color: var(--bk); font: 700 17px 'Instrument Sans', sans-serif; cursor: pointer; }
+  .msg { color: var(--warm); margin-top: 16px; min-height: 1.6em; }
+  .mini { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 10px max(5vw, 18px); background: rgba(10,10,10,.8); backdrop-filter: blur(12px); transform: translateY(-100%); transition: transform .3s; z-index: 5; }
+  .mini.on { transform: none; }
+  .mini a { background: var(--tx); color: var(--bk); padding: 8px 16px; border-radius: 99px; text-decoration: none; font-weight: 700; font-size: 14px; }
+  @media (max-width: 820px) { .bento { grid-template-columns: 1fr 1fr; } .t1, .t4 { grid-column: span 2; } .cmp { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .mini, .glow { transition: none; } }
+</style>
+</head>
+<body>
+<div class="note">AeroDesk is a made-up product for a student design project. It isn't for sale.</div>
+<div class="mini" id="mini"><b>AeroDesk</b><a href="#order">Pre-order</a></div>
+<section class="hero" id="hero"><div class="stick">
+  <div><h1>AeroDesk</h1><p>The study lamp that <em>knows</em> when you're focusing.</p></div>
+  <svg class="lamp" viewBox="0 0 400 420" aria-label="The AeroDesk lamp">
+    <defs><radialGradient id="g" cx="50%" cy="0%" r="90%"><stop offset="0" style="stop-color:var(--light);stop-opacity:.9"/><stop offset="1" style="stop-color:var(--light);stop-opacity:0"/></radialGradient></defs>
+    <path class="glow" id="beam" d="M250 120L120 420h300z" fill="url(#g)" opacity="0"/>
+    <rect x="80" y="380" width="160" height="22" rx="11" fill="#3A3A3C" id="b1"/>
+    <path d="M160 380V200l90-80" stroke="#3A3A3C" stroke-width="14" fill="none" stroke-linecap="round" id="arm"/>
+    <circle cx="160" cy="200" r="12" fill="#5A5A5E"/>
+    <path d="M222 92l70 30-16 26-70-30z" fill="#3A3A3C" id="head"/>
+    <path d="M206 118l70 30" style="stroke:var(--light)" stroke-width="6" stroke-linecap="round" class="glow" id="bulb" opacity="0"/>
+  </svg>
+</div></section>
+
+<section class="wrap"><h2>Everything a desk <em>needs.</em></h2><div class="bento">
+  <div class="tile t1"><b>Focus timer</b><span>Tap the base to start a 25-minute session. The light dims gently for your break.</span></div>
+  <div class="tile"><b>Auto brightness</b><span>Matches the room.</span></div>
+  <div class="tile"><b>Wireless charging</b><span>Drop your phone on the base.</span></div>
+  <div class="tile t4"><b>Posture alert</b><span>A soft pulse if you lean too close.</span></div>
+  <div class="tile"><b>3 light modes</b><span>Read, write, relax.</span></div>
+  <div class="tile"><b>12-hour battery</b><span>Power cuts? No problem.</span></div>
+</div></section>
+
+<section class="wrap" style="padding-top:0"><h2>Pick your <em>finish.</em></h2><div class="pick" id="pick"></div></section>
+
+<section class="wrap" style="padding-top:0"><h2>Specs</h2><table>
+  <tr><td>Light</td><td>2700K–6500K, 1000 lumens</td></tr><tr><td>Battery</td><td>12 hours</td></tr><tr><td>Charging pad</td><td>10 W</td></tr><tr><td>Weight</td><td>1.1 kg</td></tr></table>
+  <div class="cmp" style="margin-top:30px"><div><b>AeroDesk</b><ul><li>✓ Focus timer</li><li>✓ Colour temperature</li><li>✓ Phone charging</li><li>✓ Battery backup</li></ul></div><div><b>An ordinary lamp</b><ul><li>✗ No timer</li><li>✗ One colour</li><li>✗ No charging</li><li>✗ Off in power cuts</li></ul></div></div></section>
+
+<section class="wrap order" id="order"><h2>Pre-order <em>AeroDesk.</em></h2><div class="price">₹3,499</div>
+  <div class="q"><button id="minus" aria-label="One fewer">−</button><span id="qty">1</span><button id="plus" aria-label="One more">+</button></div><br>
+  <button class="buy" id="buy">Pre-order</button><p class="msg" id="msg" role="status"></p></section>
+<script>
+(() => {
+  const root = document.documentElement, hero = document.getElementById("hero");
+  const mix = (a, b, t) => "#" + [0, 2, 4].map(i => Math.round(parseInt(a.slice(i + 1, i + 3), 16) * (1 - t) + parseInt(b.slice(i + 1, i + 3), 16) * t).toString(16).padStart(2, "0")).join("");
+  function onScroll() {
+    const p = Math.min(1, Math.max(0, scrollY / (hero.offsetHeight - innerHeight)));
+    const on = Math.min(1, p * 2.2);
+    document.getElementById("beam").setAttribute("opacity", on * .85);
+    document.getElementById("bulb").setAttribute("opacity", on);
+    root.style.setProperty("--light", mix("#FFD58A", "#CFE8FF", Math.max(0, p * 1.6 - .5)));
+    document.getElementById("mini").classList.toggle("on", scrollY > hero.offsetHeight - 80);
+  }
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const FIN = [["Graphite", "#3A3A3C"], ["Snow", "#D9D9DE"], ["Copper", "#B4693E"]];
+  const pick = document.getElementById("pick");
+  pick.innerHTML = FIN.map(([n, c], i) => `<button aria-pressed="${i === 0}" aria-label="${n}" title="${n}" style="background:${c}" data-c="${c}"></button>`).join("") + '<span id="fin">Graphite</span>';
+  pick.addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; pick.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); ["b1", "head"].forEach(id => document.getElementById(id).setAttribute("fill", b.dataset.c)); document.getElementById("arm").setAttribute("stroke", b.dataset.c); document.getElementById("fin").textContent = b.title; });
+  let q = 1; const qe = document.getElementById("qty");
+  document.getElementById("minus").onclick = () => { q = Math.max(1, q - 1); qe.textContent = q; };
+  document.getElementById("plus").onclick = () => { q = Math.min(5, q + 1); qe.textContent = q; };
+  document.getElementById("buy").onclick = () => { document.getElementById("msg").textContent = `Thanks! ${q} AeroDesk pre-order noted (₹${(3499 * q).toLocaleString("en-IN")}). Remember, it's a made-up product.`; };
+})();
+</script>
+</body>
+</html>

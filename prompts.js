@@ -204,7 +204,7 @@ window.PROMPTS = [
     r: ["Let visitors type their own question and reply 'Good question! Try one of the buttons'", "Add a voice note bubble that plays a short tune", "Add a dark mode for the chat"] },
 
   // ---------------- WEBSITES ----------------
-  { c: "Websites", l: "Level up", t: "School club website",
+  { c: "Websites", l: "Level up", t: "School club website", out: "outputs/club.html",
     role: "You are a web designer who builds websites for school clubs and student societies.",
     goal: "Build a one-page website for our school's [SUBJECT=Robotics] Club that makes new students want to join.",
     f: ["A hero with the club name, a punchy one-line mission, and two buttons: 'Join the club' and 'See our projects'.",
@@ -219,7 +219,7 @@ window.PROMPTS = [
     ck: ["The modal closes with Escape, the close button and a click outside.", "The form refuses to submit with an empty name.", "The schedule is readable on a 375px phone."],
     r: ["Add an animated counter strip: 40 members, 12 projects, 3 trophies, counting up when scrolled into view", "Add a 'Meet the team' section with 4 member cards using initials instead of photos", "Add a filter above the projects: All, Robots, Apps, Drones"] },
 
-  { c: "Websites", l: "Level up", t: "School fest landing page",
+  { c: "Websites", l: "Level up", t: "School fest landing page", out: "outputs/fest.html",
     role: "You are an event designer who makes festival and concert websites.",
     goal: "Build a landing page for our school's annual fest called '[SUBJECT=Udaan 2027]' that builds excitement and shows everything happening.",
     f: ["A full-screen hero with the fest name in huge type, the date, and a live countdown (days, hours, minutes, seconds) to [SUBJECT=1 February 2027, 9:00 AM].",
@@ -234,7 +234,7 @@ window.PROMPTS = [
     ck: ["The countdown updates every second and shows 'It's fest time!' when it reaches zero.", "Filters show and hide the right events.", "Only one FAQ answer is open at a time."],
     r: ["Add a 'Volunteer' form with a role dropdown and a thank-you message", "Add a gallery of last year's highlights drawn as colourful SVG posters", "Add an 'Add to calendar' button that downloads an .ics file for the fest"] },
 
-  { c: "Websites", l: "Level up", t: "Chai stall menu with cart",
+  { c: "Websites", l: "Level up", t: "Chai stall menu with cart", out: "outputs/chai.html",
     role: "You are a web designer for small local food businesses in India.",
     goal: "Build a one-page website for a neighbourhood chai and snacks stall called '[SUBJECT=Chai Point Patna]' where customers can browse the menu and build an order.",
     f: ["A warm hero with the stall name, a tagline, opening hours and a 'See menu' button.",
@@ -249,7 +249,7 @@ window.PROMPTS = [
     ck: ["Totals are always correct when adding and removing items.", "The cart works on a phone with one thumb.", "Prices show the ₹ symbol."],
     r: ["Add a 'Chai of the day' banner that changes depending on the day of the week", "Save the cart in localStorage so it survives a refresh", "Add a feedback form with a 1 to 5 star rating that shows a thank-you message"] },
 
-  { c: "Websites", l: "Starter", t: "Save water campaign page",
+  { c: "Websites", l: "Starter", t: "Save water campaign page", out: "outputs/water.html",
     role: "You are a designer who makes campaign websites for causes and NGOs.",
     goal: "Build a one-page campaign website called 'Every Drop Counts' that teaches students to save water at home.",
     f: ["A hero with a big headline, an animated SVG water drop that gently wobbles, and a 'Take the pledge' button.",
@@ -263,7 +263,7 @@ window.PROMPTS = [
     ck: ["Moving any slider updates the litres number instantly.", "The pledge wall only takes a first name (max 20 characters).", "The waves between sections are smooth SVG curves."],
     r: ["Add a 'compare with an average family' bar chart next to my result", "Add a quiz with 5 true/false questions about water", "Save the pledge wall in localStorage"] },
 
-  { c: "Websites", l: "Boss", t: "Product launch page for an invented gadget",
+  { c: "Websites", l: "Boss", t: "Product launch page for an invented gadget", out: "outputs/launch.html",
     role: "You are a product marketing designer at a top tech company.",
     goal: "Build a launch page for an invented gadget called '[SUBJECT=AeroDesk]', a smart study lamp for students, that feels like a real product launch.",
     f: ["A dramatic hero with the product name, a one-line promise, and a large product illustration drawn in SVG (lamp with a glowing head).",
@@ -278,7 +278,7 @@ window.PROMPTS = [
     ck: ["The scroll effect is smooth and does not jump.", "The bento grid becomes one column on phones.", "The page clearly says the product is invented."],
     r: ["Add a 'How it works' section with 3 animated steps", "Add an FAQ with 6 questions", "Add a sticky mini-header with the product name and 'Pre-order' button after the hero scrolls away"] },
 
-  { c: "Websites", l: "Starter", t: "Link-in-bio page",
+  { c: "Websites", l: "Starter", t: "Link-in-bio page", out: "outputs/linkinbio.html",
     role: "You are a designer who makes link-in-bio pages for creators.",
     goal: "Build a link-in-bio page for [NAME] that collects my favourite links in one beautiful page.",
     f: ["A round avatar with my initials, my name, and a one-line bio mentioning [HOBBIES].",
