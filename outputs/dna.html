@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNA Double Helix</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #0B132B; color: #E0E1DD; overflow: hidden; font: 400 15px/1.45 'IBM Plex Sans', sans-serif; }
+  canvas { display: block; }
+  .ui { position: fixed; left: 14px; top: 14px; width: min(300px, calc(100vw - 28px)); display: grid; gap: 10px; }
+  .box { background: rgba(28,37,65,.9); border: 1px solid #3A506B; border-radius: 12px; padding: 12px 14px; }
+  h1 { font-weight: 600; font-size: 20px; margin: 0; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-weight: 600; margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #5BC0BE; background: transparent; color: #E0E1DD; font: 600 14px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+  button.on { background: #5BC0BE; color: #0B132B; }
+  .quiz .opts { display: flex; gap: 8px; margin-top: 8px; } .quiz .opts button { flex: 1; font-size: 18px; }
+  .ok { color: #8AC926; } .bad { color: #FF595E; }
+  .info { position: fixed; right: 14px; bottom: 14px; width: min(320px, calc(100vw - 28px)); }
+  @media (max-width: 640px) { .legend, .quiz { display: none; } .info { bottom: 10px; } }
+</style>
+</head>
+<body>
+<div class="ui">
+  <div class="box"><h1>DNA Double Helix</h1>
+    <div class="legend"><span><i style="background:#FF595E"></i>A (adenine)</span><span><i style="background:#FFCA3A"></i>T (thymine)</span><span><i style="background:#8AC926"></i>G (guanine)</span><span><i style="background:#1982C4"></i>C (cytosine)</span></div></div>
+  <div class="btns"><button id="zip">Unzip</button><button id="rot" class="on">Auto-rotate</button></div>
+  <div class="box quiz"><b id="qq">Which base pairs with G?</b><div class="opts" id="opts"></div><p id="qr" aria-live="polite" style="margin:8px 0 0"></p></div>
+</div>
+<div class="box info" id="info">Tap a base pair (a rung of the ladder) to learn about it.</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  const COL = { A: 0xFF595E, T: 0xFFCA3A, G: 0x8AC926, C: 0x1982C4 }, PAIR = { A: "T", T: "A", G: "C", C: "G" };
+  const SEQ = "ATGCGTACCGATTAGCCATGGCTA";
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0B132B); const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 200);
+  cam.position.set(14, 2, 14);
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight); document.body.prepend(ren.domElement);
+  const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.autoRotate = true; ctl.autoRotateSpeed = 1.5; ctl.minDistance = 6; ctl.maxDistance = 40;
+  scene.add(new THREE.AmbientLight(0xffffff, .5)); const dl = new THREE.DirectionalLight(0xffffff, .9); dl.position.set(5, 10, 7); scene.add(dl);
+  const helix = new THREE.Group(); scene.add(helix);
+  const R = 2.2, STEP = .55, TURN = Math.PI / 5, rungs = [], left = new THREE.Group(), right = new THREE.Group(); helix.add(left, right);
+  const ballG = new THREE.SphereGeometry(.28, 16, 12), backM = new THREE.MeshStandardMaterial({ color: 0xE0E1DD, roughness: .4 });
+  const halfG = new THREE.CylinderGeometry(.14, .14, R, 12); halfG.rotateZ(Math.PI / 2);
+  const tubeG = new THREE.CylinderGeometry(.09, .09, 1, 8);
+  const n = SEQ.length, y0 = -n * STEP / 2;
+  const prev = [null, null];
+  for (let i = 0; i < n; i++) {
+    const a = i * TURN, y = y0 + i * STEP, b = SEQ[i], p = PAIR[b];
+    const pts = [new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R), new THREE.Vector3(Math.cos(a + Math.PI) * R, y, Math.sin(a + Math.PI) * R)];
+    [left, right].forEach((side, s) => {
+      const ball = new THREE.Mesh(ballG, backM); ball.position.copy(pts[s]); side.add(ball);
+      if (prev[s]) { const t = new THREE.Mesh(tubeG, backM), mid = prev[s].clone().add(pts[s]).multiplyScalar(.5), dir = pts[s].clone().sub(prev[s]); t.position.copy(mid); t.scale.y = dir.length(); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()); side.add(t); }
+      prev[s] = pts[s];
+      const half = new THREE.Mesh(halfG, new THREE.MeshStandardMaterial({ color: COL[s ? p : b], emissive: 0x000000 }));
+      half.position.set(Math.cos(a + s * Math.PI) * R / 2, y, Math.sin(a + s * Math.PI) * R / 2); half.rotation.y = -(a + s * Math.PI);
+      half.userData = { i, b, p }; side.add(half); rungs.push(half);
+    });
+  }
+  // Unzip: each strand slides outwards
+  let zipped = true, sep = 0;
+  document.getElementById("zip").onclick = e => { zipped = !zipped; e.target.textContent = zipped ? "Unzip" : "Zip"; };
+  document.getElementById("rot").onclick = e => { ctl.autoRotate = !ctl.autoRotate; e.target.classList.toggle("on", ctl.autoRotate); };
+  const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let down, sel = null;
+  ren.domElement.addEventListener("pointerdown", e => down = [e.clientX, e.clientY]);
+  ren.domElement.addEventListener("pointerup", e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    m.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(m, cam);
+    const hit = ray.intersectObjects(rungs)[0]; if (!hit) return;
+    const { i, b, p } = hit.object.userData;
+    rungs.forEach(r => r.material.emissive.setHex(r.userData.i === i ? 0x555555 : 0)); sel = i;
+    const bonds = (b === "G" || b === "C") ? 3 : 2;
+    const name = { A: "adenine", T: "thymine", G: "guanine", C: "cytosine" };
+    document.getElementById("info").innerHTML = `<b>Pair ${i + 1}: ${b}–${p}</b><br>${name[b]} always pairs with ${name[p]}. They are held together by <b>${bonds} hydrogen bonds</b>${bonds === 3 ? ", which makes G–C pairs a little stronger" : ""}. Their shapes fit like puzzle pieces, so A only fits T and G only fits C.`;
+  });
+  // quiz
+  const Q = ["G", "A", "C", "T"]; let qi = 0;
+  function ask() { const b = Q[qi % 4]; document.getElementById("qq").textContent = `Which base pairs with ${b}?`; document.getElementById("opts").innerHTML = "ATGC".split("").map(x => `<button data-b="${x}">${x}</button>`).join(""); }
+  document.getElementById("opts").onclick = e => { const t = e.target.closest("button"); if (!t) return; const b = Q[qi % 4], ok = t.dataset.b === PAIR[b]; const r = document.getElementById("qr"); r.className = ok ? "ok" : "bad"; r.textContent = ok ? `Yes! ${b} pairs with ${PAIR[b]}.` : `Not quite, ${b} pairs with ${PAIR[b]}.`; if (ok) { qi++; setTimeout(() => { r.textContent = ""; ask(); }, 1200); } };
+  ask();
+  (function loop() {
+    sep += ((zipped ? 0 : 1) - sep) * .04;
+    left.position.set(sep * 2.5, 0, 0); right.position.set(-sep * 2.5, 0, 0);
+    ctl.update(); ren.render(scene, cam); requestAnimationFrame(loop);
+  })();
+  addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+})();
+</script>
+</body>
+</html>

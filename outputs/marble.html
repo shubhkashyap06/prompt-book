@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt Marble Maze</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1E1E24; color: #fff; font: 700 16px Outfit, sans-serif; touch-action: none; }
+  canvas { display: block; }
+  .hud { position: fixed; left: 14px; top: 12px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  .hud b { color: #00E676; font-size: 22px; }
+  .hud button, .pad button, .ov button { min-height: 42px; padding: 0 14px; border-radius: 10px; border: 0; background: #C68B59; color: #1E1E24; font: 700 15px Outfit, sans-serif; cursor: pointer; }
+  .pad { position: fixed; right: 16px; bottom: 16px; display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 6px; }
+  .pad button { padding: 0; min-height: 0; border-radius: 12px; background: rgba(198,139,89,.85); font-size: 20px; }
+  .ov { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(30,30,36,.75); }
+  .ov div { background: #2A2A33; border: 2px solid #C68B59; border-radius: 16px; padding: 24px; text-align: center; max-width: 340px; font-weight: 400; }
+  .ov h1 { margin: 0 0 6px; color: #00E676; font-size: 30px; }
+  @media (hover: hover) and (pointer: fine) { .pad { display: none; } }
+</style>
+</head>
+<body>
+<div class="hud"><span>Level <b id="lv">1</b>/3</span><span>Time <b id="tm">0.0</b>s</span><span>Best <b id="bt">—</b></span><button id="tilt">Use phone tilt</button></div>
+<div class="pad"><span></span><button data-d="up" aria-label="Tilt up">▲</button><span></span><button data-d="left" aria-label="Tilt left">◀</button><span></span><button data-d="right" aria-label="Tilt right">▶</button><span></span><button data-d="down" aria-label="Tilt down">▼</button><span></span></div>
+<div class="ov" id="ov"><div><h1>Marble Maze</h1><p>Tilt the board with the arrow keys (or your phone) to roll the marble into the green goal. Avoid the holes!</p><button id="go">Start</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(() => {
+  const LEVELS = [
+`###########
+#S....#...#
+#.###.#.#.#
+#...#...#.#
+###.#####.#
+#.......O.#
+#.#######.#
+#.......#G#
+###########`,
+`#############
+#S..#.....#.#
+###.#.###.#.#
+#...#.#O#...#
+#.###.#.###.#
+#.....#.....#
+#####.#####.#
+#O....#....G#
+#############`,
+`#############
+#S#.........#
+#.#.#####.#.#
+#...#...#.#.#
+#####.#.#.#O#
+#.....#O#...#
+#.#####.###.#
+#.#O..#.....#
+#.#.#.#.###.#
+#...#...#O.G#
+#############`];
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1E1E24); const cam = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight); ren.shadowMap.enabled = true; document.body.prepend(ren.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff, .45)); const dl = new THREE.DirectionalLight(0xffffff, .9); dl.position.set(-6, 18, 8); dl.castShadow = true; Object.assign(dl.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 }); dl.shadow.mapSize.set(2048, 2048); scene.add(dl);
+  // fake environment for marble reflections
+  const ec = document.createElement("canvas"); ec.width = 256; ec.height = 128; const ex = ec.getContext("2d"); const eg = ex.createLinearGradient(0, 0, 0, 128); eg.addColorStop(0, "#ffffff"); eg.addColorStop(.5, "#888a99"); eg.addColorStop(1, "#2a2a33"); ex.fillStyle = eg; ex.fillRect(0, 0, 256, 128);
+  const env = new THREE.CanvasTexture(ec); env.mapping = THREE.EquirectangularReflectionMapping;
+  const board = new THREE.Group(); scene.add(board);
+  const marble = new THREE.Mesh(new THREE.SphereGeometry(.32, 32, 24), new THREE.MeshStandardMaterial({ color: 0xD9D9D9, metalness: .9, roughness: .08, envMap: env })); marble.castShadow = true;
+  let map, lvl = 0, M, t = 0, running = false, best = {}, goalMesh; const tilt = { x: 0, z: 0 }, keys = {};
+  try { best = JSON.parse(localStorage.getItem("marble-best")) || {}; } catch (e) {}
+  const R = .32;
+  function load(n) {
+    while (board.children.length) board.remove(board.children[0]);
+    map = LEVELS[n].split("\n"); const H = map.length, W = map[0].length, ox = -W / 2 + .5, oz = -H / 2 + .5;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W, .4, H), new THREE.MeshStandardMaterial({ color: 0xC68B59, roughness: .8 })); base.position.y = -.2; base.receiveShadow = true; board.add(base);
+    const wallM = new THREE.MeshStandardMaterial({ color: 0x8D5524, roughness: .7 }), wg = new THREE.BoxGeometry(1, .7, 1);
+    map.forEach((row, z) => [...row].forEach((c, x) => {
+      const px = ox + x, pz = oz + z;
+      if (c === "#") { const w = new THREE.Mesh(wg, wallM); w.position.set(px, .35, pz); w.castShadow = w.receiveShadow = true; board.add(w); }
+      if (c === "O") { const h = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .02, 24), new THREE.MeshBasicMaterial({ color: 0x0A0A0A })); h.position.set(px, .01, pz); board.add(h); }
+      if (c === "G") { goalMesh = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .03, 24), new THREE.MeshStandardMaterial({ color: 0x00E676, emissive: 0x00E676, emissiveIntensity: .8 })); goalMesh.position.set(px, .02, pz); board.add(goalMesh); const gl = new THREE.PointLight(0x00E676, 1, 3); gl.position.set(px, .6, pz); board.add(gl); }
+      if (c === "S") M = { x: px, z: pz, vx: 0, vz: 0, sx: px, sz: pz };
+    }));
+    board.add(marble); marble.position.set(M.x, R, M.z);
+    M.ox = ox; M.oz = oz; t = 0;
+    cam.position.set(0, Math.max(W, H) * 1.35 + (innerWidth < innerHeight ? 6 : 0), Math.max(W, H) * .55); cam.lookAt(0, 0, 0);
+    document.getElementById("lv").textContent = n + 1; document.getElementById("bt").textContent = best[n] ? best[n].toFixed(1) + "s" : "—";
+  }
+  const cell = (x, z) => { const cx = Math.round(x - M.ox), cz = Math.round(z - M.oz); return (map[cz] || "")[cx] || "#"; };
+  function collide() {
+    // push the marble out of any wall cell it overlaps (circle vs square)
+    const cx = Math.round(M.x - M.ox), cz = Math.round(M.z - M.oz);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if ((map[cz + dz] || "")[cx + dx] !== "#") continue;
+      const wx = M.ox + cx + dx, wz = M.oz + cz + dz, nx = Math.max(wx - .5, Math.min(M.x, wx + .5)), nz = Math.max(wz - .5, Math.min(M.z, wz + .5));
+      const ddx = M.x - nx, ddz = M.z - nz, d = Math.hypot(ddx, ddz);
+      if (d < R && d > 0) { const ux = ddx / d, uz = ddz / d; M.x += ux * (R - d); M.z += uz * (R - d); const vn = M.vx * ux + M.vz * uz; if (vn < 0) { M.vx -= 1.5 * vn * ux; M.vz -= 1.5 * vn * uz; } }
+    }
+  }
+  function step(dt) {
+    const k = keys, max = .17; // about 10 degrees
+    if (!useTilt) { tilt.x += (((k.ArrowDown ? 1 : 0) - (k.ArrowUp ? 1 : 0)) * max - tilt.x) * Math.min(1, dt * 6); tilt.z += (((k.ArrowLeft ? 1 : 0) - (k.ArrowRight ? 1 : 0)) * max - tilt.z) * Math.min(1, dt * 6); }
+    board.rotation.x = tilt.x; board.rotation.z = tilt.z;
+    const g = 9.8 * 1.4; M.vx += -Math.sin(tilt.z) * g * dt; M.vz += Math.sin(tilt.x) * g * dt; M.vx *= Math.pow(.6, dt); M.vz *= Math.pow(.6, dt);
+    const sub = 4; for (let i = 0; i < sub; i++) { M.x += M.vx * dt / sub; M.z += M.vz * dt / sub; collide(); }
+    marble.position.set(M.x, R, M.z); marble.rotation.z -= M.vx * dt / R; marble.rotation.x += M.vz * dt / R;
+    const c = cell(M.x, M.z), near = (Math.abs(M.x - Math.round(M.x - M.ox) - M.ox) < .3 && Math.abs(M.z - Math.round(M.z - M.oz) - M.oz) < .3);
+    if (c === "O" && near) { M.x = M.sx; M.z = M.sz; M.vx = M.vz = 0; }
+    if (c === "G" && near) win();
+    t += dt; document.getElementById("tm").textContent = t.toFixed(1);
+  }
+  function win() {
+    running = false; if (!best[lvl] || t < best[lvl]) { best[lvl] = t; try { localStorage.setItem("marble-best", JSON.stringify(best)); } catch (e) {} }
+    const ov = document.getElementById("ov"); ov.hidden = false; const last = lvl === LEVELS.length - 1;
+    ov.innerHTML = `<div><h1>${last ? "Maze master!" : "Level " + (lvl + 1) + " done!"}</h1><p>Time: ${t.toFixed(1)}s</p><button id="go">${last ? "Play again" : "Next level"}</button></div>`;
+    document.getElementById("go").onclick = () => { lvl = last ? 0 : lvl + 1; load(lvl); go(); };
+  }
+  function go() { document.getElementById("ov").hidden = true; running = true; }
+  addEventListener("keydown", e => { keys[e.key] = true; if (e.key.startsWith("Arrow")) e.preventDefault(); }); addEventListener("keyup", e => keys[e.key] = false);
+  const KEYMAP = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
+  document.querySelectorAll(".pad button").forEach(b => { const k = KEYMAP[b.dataset.d]; b.addEventListener("pointerdown", e => { e.preventDefault(); keys[k] = true; }); ["pointerup", "pointerleave", "pointercancel"].forEach(v => b.addEventListener(v, () => keys[k] = false)); });
+  let useTilt = false;
+  document.getElementById("tilt").onclick = async () => {
+    try { if (typeof DeviceOrientationEvent !== "undefined" && DeviceOrientationEvent.requestPermission) { const p = await DeviceOrientationEvent.requestPermission(); if (p !== "granted") return; } } catch (e) { return; }
+    useTilt = true; document.getElementById("tilt").textContent = "Tilt on";
+    addEventListener("deviceorientation", e => { const cl = v => Math.max(-.17, Math.min(.17, v)); tilt.x = cl(((e.beta || 0) - 30) * Math.PI / 180 * .6); tilt.z = cl(-(e.gamma || 0) * Math.PI / 180 * .6); });
+  };
+  document.getElementById("go").onclick = go;
+  load(0);
+  addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); load(lvl); });
+  let last = performance.now();
+  (function loop(n) { const dt = Math.min(.033, (n - last) / 1000); last = n; if (running) step(dt); if (goalMesh) goalMesh.material.emissiveIntensity = .6 + Math.sin(n / 300) * .3; ren.render(scene, cam); requestAnimationFrame(loop); })(last);
+})();
+</script>
+</body>
+</html>

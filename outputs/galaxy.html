@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galaxy Generator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=DM+Sans:wght@400;600&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #E6E6E6; font: 400 14px/1.4 'DM Sans', sans-serif; }
+  canvas { display: block; }
+  .panel { position: fixed; right: 14px; top: 14px; width: 250px; background: rgba(15,15,20,.8); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(6px); }
+  h1 { font: 700 24px Syne, sans-serif; margin: 0 0 10px; }
+  label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; font-weight: 600; }
+  label output { color: #FF9D70; } label input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: #FF6030; }
+  .cols { display: flex; gap: 14px; margin: 6px 0 10px; } .cols label { display: flex; align-items: center; gap: 6px; margin: 0; }
+  input[type=color] { width: 34px; height: 28px; border: 0; background: none; padding: 0; }
+  .btns { display: flex; gap: 8px; } .btns button { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid #FF6030; background: transparent; color: #fff; font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+  .btns button:first-child { background: #FF6030; }
+  .tog { position: fixed; right: 14px; top: 14px; display: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #555; background: rgba(15,15,20,.85); color: #fff; font: 600 13px 'DM Sans', sans-serif; }
+  @media (max-width: 640px) { .panel { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 46vh; overflow: auto; } .panel.hide { display: none; } .tog { display: block; } }
+</style>
+</head>
+<body>
+<button class="tog" id="tog">Controls</button>
+<div class="panel" id="panel"><h1>Galaxy Generator</h1>
+  <label>Arms <output id="o-arms"></output><input id="arms" type="range" min="2" max="8" step="1" value="4"></label>
+  <label>Spin <output id="o-spin"></output><input id="spin" type="range" min="-3" max="3" step="0.05" value="1"></label>
+  <label>Randomness <output id="o-rand"></output><input id="rand" type="range" min="0" max="1" step="0.01" value="0.25"></label>
+  <label>Size <output id="o-size"></output><input id="size" type="range" min="2" max="12" step="0.1" value="6"></label>
+  <div class="cols"><label>Inside <input id="cin" type="color" value="#ff6030"></label><label>Outside <input id="cout" type="color" value="#1b3984"></label></div>
+  <div class="btns"><button id="rnd">Random galaxy</button><button id="save">Save picture</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  const COUNT = 50000;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 100);
+  cam.position.set(4, 5, 8);
+  const ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight); document.body.prepend(ren.domElement);
+  const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.autoRotate = true; ctl.autoRotateSpeed = .5;
+  // soft round dot texture
+  const dc = document.createElement("canvas"); dc.width = dc.height = 32; const dx = dc.getContext("2d"), g = dx.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, "#fff"); g.addColorStop(1, "rgba(255,255,255,0)"); dx.fillStyle = g; dx.fillRect(0, 0, 32, 32);
+  const mat = new THREE.PointsMaterial({ size: .035, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, map: new THREE.CanvasTexture(dc), transparent: true });
+  let pts;
+  const $ = id => document.getElementById(id);
+  const ids = ["arms", "spin", "rand", "size"];
+  function build() {
+    const arms = +$("arms").value, spin = +$("spin").value, rand = +$("rand").value, R = +$("size").value;
+    ids.forEach(k => $("o-" + k).textContent = $(k).value);
+    if (pts) { pts.geometry.dispose(); scene.remove(pts); }
+    const geo = new THREE.BufferGeometry(), pos = new Float32Array(COUNT * 3), col = new Float32Array(COUNT * 3);
+    const cIn = new THREE.Color($("cin").value), cOut = new THREE.Color($("cout").value), c = new THREE.Color();
+    for (let i = 0; i < COUNT; i++) {
+      const r = Math.pow(Math.random(), 1.6) * R, branch = (i % arms) / arms * Math.PI * 2, sp = r * spin;
+      const off = () => Math.pow(Math.random(), 3) * (Math.random() < .5 ? 1 : -1) * rand * r;
+      pos[i * 3] = Math.cos(branch + sp) * r + off(); pos[i * 3 + 1] = off() * .5; pos[i * 3 + 2] = Math.sin(branch + sp) * r + off();
+      c.copy(cIn).lerp(cOut, r / R); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    pts = new THREE.Points(geo, mat); scene.add(pts);
+  }
+  [...ids, "cin", "cout"].forEach(k => $(k).addEventListener("input", build));
+  const hex = () => "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
+  $("rnd").onclick = () => { $("arms").value = 2 + Math.floor(Math.random() * 7); $("spin").value = (Math.random() * 4 - 2).toFixed(2); $("rand").value = (Math.random() * .6 + .05).toFixed(2); $("size").value = (Math.random() * 6 + 4).toFixed(1); $("cin").value = hex(); $("cout").value = hex(); build(); };
+  $("save").onclick = () => { ren.render(scene, cam); const a = document.createElement("a"); a.download = "my-galaxy.png"; a.href = ren.domElement.toDataURL("image/png"); a.click(); };
+  $("tog").onclick = () => $("panel").classList.toggle("hide");
+  if (innerWidth <= 640) $("panel").classList.add("hide");
+  addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+  build();
+  (function loop() { ctl.update(); ren.render(scene, cam); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>

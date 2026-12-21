@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shubh's Dream Room</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1B263B; font: 500 14px Quicksand, sans-serif; }
+  canvas { display: block; }
+  .bar { position: fixed; left: 14px; top: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bar h1 { margin: 0 8px 0 0; font: 700 20px Quicksand, sans-serif; color: #F2E8CF; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+  button { min-height: 42px; padding: 0 16px; border-radius: 99px; border: 0; background: #F2E8CF; color: #3A2A1A; font: 700 14px Quicksand, sans-serif; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+  .pal { position: fixed; display: flex; gap: 6px; padding: 8px; background: #fff; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  .pal button { width: 32px; min-height: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ccc; }
+  .hint { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); color: #F2E8CF; background: rgba(27,38,59,.6); padding: 6px 12px; border-radius: 99px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Shubh's Dream Room</h1><button id="dn">🌙 Night</button></div>
+<div class="pal" id="pal" hidden></div>
+<p class="hint">Drag to look around · tap anything to recolour it</p>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x87B8D9);
+  const cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .1, 100); cam.position.set(7.5, 6, 7.5);
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; document.body.prepend(ren.domElement);
+  const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.target.set(0, 1.4, 0); ctl.enableDamping = true; ctl.enablePan = false;
+  ctl.minDistance = 4; ctl.maxDistance = 12; ctl.minPolarAngle = .3; ctl.maxPolarAngle = 1.35; ctl.minAzimuthAngle = .05; ctl.maxAzimuthAngle = Math.PI / 2 - .05;
+  const pickable = [];
+  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8 });
+  function box(w, h, d, c, x, y, z, pick = true, parent = scene) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); if (pick) pickable.push(m); return m; }
+  function cyl(rt, rb, h, c, x, y, z, seg = 16, pick = true) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); if (pick) pickable.push(m); return m; }
+  // room: floor and two walls (back wall at z=-4, left wall at x=-4)
+  box(8, .2, 8, 0xA3754A, 0, -.1, 0, false);
+  const wallL = box(.2, 5, 8, 0xF2E8CF, -4.1, 2.5, 0); const wallB = box(8, 5, .2, 0xF2E8CF, 0, 2.5, -4.1);
+  // window hole look: frame + glass on the back wall
+  const sky = box(2.4, 1.8, .05, 0x9AD1F5, 1.4, 3, -3.98, false); sky.material.emissive = new THREE.Color(0x335577);
+  [[2.6, .14, 1.4, 3.95], [2.6, .14, 1.4, 2.05], [.14, 1.9, .15, 3], [.14, 1.9, 2.65, 3], [.1, 1.8, 1.4, 3]].forEach(([w, h, x, y]) => box(w, h, .12, 0xFFFFFF, x, y, -3.92, false));
+  const stars = new THREE.Group(); scene.add(stars); for (let i = 0; i < 26; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(.025, 6, 4), new THREE.MeshBasicMaterial({ color: 0xFFFFFF })); s.position.set(.3 + Math.random() * 2.2, 2.2 + Math.random() * 1.6, -3.94); stars.add(s); } stars.visible = false;
+  // rug
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, .03, 40), mat(0xBC4749)); rug.position.set(.6, .02, .6); rug.receiveShadow = true; scene.add(rug); pickable.push(rug);
+  // bed (left wall)
+  box(2, .5, 3.4, 0x7A5230, -2.9, .35, -1.9); box(1.9, .25, 3.2, 0xFFFFFF, -2.9, .72, -1.9); box(1.95, .12, 2.2, 0x6A994E, -2.9, .9, -1.4); box(1.2, .25, .6, 0xF2E8CF, -2.9, .95, -3.2); box(2, 1.2, .15, 0x7A5230, -2.9, .9, -3.65);
+  // desk + laptop + lamp under the window
+  box(2.4, .1, 1.1, 0xC08552, 1.4, 1.3, -3.35); [[.3, -3.85], [2.5, -3.85], [.3, -2.85], [2.5, -2.85]].forEach(([x, z]) => box(.1, 1.3, .1, 0x7A5230, x, .65, z, false));
+  box(.9, .05, .6, 0x3D3D3D, 1.2, 1.38, -3.2); const scr = box(.9, .6, .04, 0x3D3D3D, 1.2, 1.7, -3.5);
+  const code = box(.8, .5, .01, 0x1E1E2E, 1.2, 1.7, -3.47, false); code.material.emissive = new THREE.Color(0x2A6F97);
+  cyl(.15, .2, .05, 0x222222, 2.3, 1.38, -3.5, 16, false); cyl(.025, .025, .6, 0x222222, 2.3, 1.68, -3.5, 8, false);
+  const shade = cyl(.08, .22, .25, 0xBC4749, 2.3, 2.0, -3.4);
+  const lamp = new THREE.PointLight(0xFFD27F, 0, 7, 2); lamp.position.set(2.3, 1.85, -3.3); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); scene.add(lamp);
+  // chair
+  box(.7, .08, .7, 0x6A994E, 1.4, .75, -2.4); box(.7, .8, .08, 0x6A994E, 1.4, 1.15, -2.05); cyl(.04, .04, .7, 0x333333, 1.4, .38, -2.4, 8, false);
+  // bookshelf (left wall, front)
+  box(.5, 2.6, 1.6, 0x8B5E34, -3.7, 1.3, 2.2); const BK = [0xBC4749, 0x6A994E, 0xF2CC8F, 0x3D5A80, 0xE07A5F];
+  for (let s = 0; s < 3; s++) for (let k = 0; k < 6; k++) box(.32, .45 + Math.random() * .15, .16, BK[(s + k) % 5], -3.55, .55 + s * .8, 1.65 + k * .2);
+  // hobbies: cricket bat + ball, sketch easel, coding (laptop above)
+  const bat = box(.18, 1.3, .06, 0xE9C98B, -3.85, .8, .4); bat.rotation.x = -.18; box(.06, .4, .06, 0x333333, -3.83, 1.6, .28, false);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), mat(0xB22222)); ball.position.set(-3.5, .12, .8); ball.castShadow = true; scene.add(ball); pickable.push(ball);
+  [[-.25, .2], [.25, .2], [0, -.25]].forEach(([dx, dz]) => { const leg = box(.05, 2, .05, 0x8B5E34, 2.6 + dx, 1, 1.8 + dz, false); leg.rotation.z = -dx * .25; leg.rotation.x = dz * .25; });
+  const canvasArt = box(.9, 1.1, .04, 0xFFFFFF, 2.6, 1.55, 1.95); canvasArt.rotation.y = -.5;
+  // theme: space — planet poster on the left wall and a hanging planet mobile
+  box(.04, 1.2, .9, 0x1B263B, -3.98, 3.2, -.2); const pl = new THREE.Mesh(new THREE.SphereGeometry(.25, 20, 14), mat(0xF2CC8F)); pl.position.set(-3.92, 3.25, -.2); scene.add(pl);
+  const ringP = new THREE.Mesh(new THREE.TorusGeometry(.38, .03, 6, 30), mat(0xE07A5F)); ringP.position.copy(pl.position); ringP.rotation.set(1.2, .4, 0); scene.add(ringP);
+  const mobile = new THREE.Mesh(new THREE.SphereGeometry(.3, 20, 14), mat(0x3D5A80)); mobile.position.set(0, 3.6, 0); mobile.castShadow = true; scene.add(mobile); pickable.push(mobile);
+  cyl(.008, .008, 1.2, 0xffffff, 0, 4.4, 0, 4, false);
+  // lights
+  const amb = new THREE.AmbientLight(0xffffff, .55); scene.add(amb);
+  const sun = new THREE.DirectionalLight(0xFFF4D6, 1.1); sun.position.set(2, 6, -9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(sun);
+  let night = false;
+  document.getElementById("dn").onclick = e => {
+    night = !night; e.target.textContent = night ? "☀️ Day" : "🌙 Night";
+    scene.background.set(night ? 0x0D1321 : 0x87B8D9); sun.intensity = night ? 0 : 1.1; amb.intensity = night ? .12 : .55; lamp.intensity = night ? 2.2 : 0;
+    sky.material.color.set(night ? 0x1B263B : 0x9AD1F5); sky.material.emissive.set(night ? 0x0A1020 : 0x335577); stars.visible = night;
+    shade.material.emissive.set(night ? 0x663300 : 0x000000);
+  };
+  // recolour
+  const PAL = ["#F2E8CF", "#6A994E", "#BC4749", "#3D5A80", "#F2CC8F", "#A3754A", "#E07A5F", "#9B5DE5"];
+  const pal = document.getElementById("pal"); let target = null;
+  pal.innerHTML = PAL.map(c => `<button style="background:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join("");
+  pal.onclick = e => { const b = e.target.closest("[data-c]"); if (b && target) target.material.color.set(b.dataset.c); pal.hidden = true; };
+  const ray = new THREE.Raycaster(), m = new THREE.Vector2(); let down;
+  ren.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; pal.hidden = true; });
+  ren.domElement.addEventListener("pointerup", e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+    m.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(m, cam);
+    const hit = ray.intersectObjects(pickable)[0]; if (!hit) return; target = hit.object;
+    target.material = target.material.clone(); pal.hidden = false;
+    pal.style.left = Math.min(e.clientX, innerWidth - 300) + "px"; pal.style.top = Math.min(e.clientY + 10, innerHeight - 60) + "px";
+  });
+  addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+  (function loop(t) { mobile.position.x = Math.sin(t / 1500) * .15; mobile.rotation.y = t / 2000; ctl.update(); ren.render(scene, cam); requestAnimationFrame(loop); })(0);
+})();
+</script>
+</body>
+</html>

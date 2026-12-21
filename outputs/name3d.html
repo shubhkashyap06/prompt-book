@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHUBH in 3D</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&display=swap">
+<style>
+  :root { --c: #FF4F79; --d: #A0153E; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #FFF6EC, #FFEDD8 60%, #FFD9B8); font-family: 'Rubik Mono One', sans-serif; touch-action: none; user-select: none; }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; perspective: 900px; cursor: grab; }
+  .stage:active { cursor: grabbing; }
+  .name { display: flex; transform-style: preserve-3d; transition: transform .05s linear; }
+  .name span { display: inline-block; font-size: clamp(64px, 17vw, 210px); color: var(--c); transition: transform .3s cubic-bezier(.3,1.8,.5,1); }
+  .name span.boing { transform: translateY(-18%) scale(1.08); }
+  .shape { position: fixed; pointer-events: none; opacity: .85; }
+  .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; background: rgba(255,255,255,.75); border-radius: 99px; padding: 8px 16px; font: 14px system-ui, sans-serif; color: #5A1027; box-shadow: 0 4px 16px rgba(160,21,62,.15); }
+  .bar input { width: 40px; height: 32px; border: 0; background: none; padding: 0; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .shape { display: none; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div class="name" id="name"></div></div>
+<div class="bar"><label for="pick">Letter colour</label><input id="pick" type="color" value="#FF4F79"><span>Drag to spin · tap a letter</span></div>
+<script>
+(() => {
+  const NAME = "SHUBH", el = document.getElementById("name");
+  el.innerHTML = [...NAME].map(ch => `<span>${ch}</span>`).join("");
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.round(r * f); g = Math.round(g * f); b = Math.round(b * f); return `rgb(${r},${g},${b})`; };
+  function depth(ry) {
+    // stack of shadows gives chunky depth; direction follows the rotation so it feels 3D
+    const c = getComputedStyle(document.documentElement).getPropertyValue("--d").trim(), c2 = getComputedStyle(document.documentElement).getPropertyValue("--c").trim();
+    const dx = -Math.sin(ry * Math.PI / 180) * 1.4, layers = [];
+    for (let i = 1; i <= 14; i++) layers.push(`${(dx * i).toFixed(1)}px ${i}px 0 ${c}`);
+    layers.push(`${(dx * 16).toFixed(1)}px 26px 30px rgba(90,16,39,.35)`, `0 0 40px ${c2}66`);
+    el.querySelectorAll("span").forEach(s => s.style.textShadow = layers.join(","));
+  }
+  let ry = 0, rx = 0, drag = null, vy = 0, vx = 0;
+  const stage = document.getElementById("stage");
+  stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, ry, rx }; stage.setPointerCapture(e.pointerId); const s = e.target.closest(".name span"); if (s) boing(s); });
+  stage.addEventListener("pointermove", e => { if (!drag) return; ry = drag.ry + (e.clientX - drag.x) * .3; rx = drag.rx - (e.clientY - drag.y) * .2; ry = Math.max(-60, Math.min(60, ry)); rx = Math.max(-35, Math.min(35, rx)); });
+  stage.addEventListener("pointerup", () => drag = null);
+  el.addEventListener("pointerover", e => { const s = e.target.closest("span"); if (s && e.pointerType === "mouse") boing(s); });
+  function boing(s) { s.classList.add("boing"); setTimeout(() => s.classList.remove("boing"), 260); }
+  document.getElementById("pick").addEventListener("input", e => { const v = e.target.value; document.documentElement.style.setProperty("--c", v); document.documentElement.style.setProperty("--d", shade(v, .55)); });
+  // floating shapes
+  const SH = ['<svg width="60" height="60"><circle cx="30" cy="30" r="24" fill="#3A86FF"/></svg>', '<svg width="64" height="56"><polygon points="32,4 60,52 4,52" fill="#FFBE0B"/></svg>', '<svg width="90" height="40"><path d="M5 20 Q 20 0 35 20 T 65 20 T 88 20" stroke="#3A86FF" stroke-width="7" fill="none" stroke-linecap="round"/></svg>', '<svg width="40" height="40"><circle cx="20" cy="20" r="14" fill="none" stroke="#FFBE0B" stroke-width="6"/></svg>'];
+  const shapes = Array.from({ length: 14 }, (_, i) => { const d = document.createElement("div"); d.className = "shape"; d.innerHTML = SH[i % SH.length]; document.body.appendChild(d); return { d, x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, r: Math.random() * 360, vr: (Math.random() - .5) * 30, s: .5 + Math.random() * .8 }; });
+  let last = performance.now();
+  (function loop(t) {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (!drag) { const auto = Math.sin(t / 1800) * 22; ry += (auto - ry) * dt * 1.6; rx += (0 - rx) * dt * 2; }
+    el.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; depth(ry);
+    shapes.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; if (s.x < -100) s.x = innerWidth + 50; if (s.x > innerWidth + 100) s.x = -50; if (s.y < -100) s.y = innerHeight + 50; if (s.y > innerHeight + 100) s.y = -50; s.d.style.transform = `translate(${s.x}px,${s.y}px) rotate(${s.r}deg) scale(${s.s})`; });
+    requestAnimationFrame(loop);
+  })(last);
+})();
+</script>
+</body>
+</html>

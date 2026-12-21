@@ -462,7 +462,7 @@ window.PROMPTS = [
     r: ["Add a Hindi transliteration mode", "Add a hard mode where discovered hints must be used", "Add a practice mode with a random word"] },
 
   // ---------------- 3D ----------------
-  { c: "3D", l: "Level up", t: "Solar system you can explore",
+  { c: "3D", l: "Level up", t: "Solar system you can explore", out: "outputs/solar.html",
     role: "You are a Three.js expert and an astronomy teacher.",
     goal: "Build an interactive 3D solar system for Class [CLASS] students.",
     f: ["The Sun (glowing) and 8 planets orbiting at different speeds and distances, with relative sizes (scaled so they are visible).",
@@ -478,7 +478,7 @@ window.PROMPTS = [
     ck: ["Clicking planets works even while they move (use a Raycaster).", "Facts are correct.", "It runs smoothly on a school laptop."],
     r: ["Add a 'follow planet' camera mode", "Add the asteroid belt using 1,500 small instanced rocks", "Add a quiz mode: 'Click the planet with the most moons'"] },
 
-  { c: "3D", l: "Level up", t: "My dream room in 3D",
+  { c: "3D", l: "Level up", t: "My dream room in 3D", out: "outputs/room.html",
     role: "You are a 3D artist who codes in Three.js.",
     goal: "Build a cosy low-poly 3D bedroom for a student who loves [HOBBIES].",
     f: ["A room with floor, two walls, a bed, a desk with a laptop, a chair, a bookshelf, a rug and a window, all built from Three.js boxes, cylinders and planes.",
@@ -495,7 +495,7 @@ window.PROMPTS = [
     ck: ["Shadows look correct in both day and night modes.", "Clicking objects changes only that object.", "It works on a phone with touch."],
     r: ["Add a fish tank with fish that swim", "Add a poster on the wall drawn on a canvas texture with my name", "Add a 'screenshot' button that saves the view as a PNG"] },
 
-  { c: "3D", l: "Boss", t: "3D car on a track",
+  { c: "3D", l: "Boss", t: "3D car on a track", out: "outputs/car.html",
     role: "You are a Three.js game developer.",
     goal: "Build a 3D low-poly racing game where I drive a car around a track.",
     f: ["A low-poly car made from boxes and cylinders, with wheels that turn when steering.",
@@ -511,7 +511,7 @@ window.PROMPTS = [
     ck: ["The car cannot drive through trees.", "Laps only count when crossing the finish line in the right direction.", "It stays smooth on a laptop."],
     r: ["Add a ghost car that replays my best lap", "Add nitro boost on Shift with a speed-line effect", "Add a second track"] },
 
-  { c: "3D", l: "Boss", t: "Block world builder",
+  { c: "3D", l: "Boss", t: "Block world builder", out: "outputs/blocks.html",
     role: "You are a creative coder who builds voxel sandbox games.",
     goal: "Build a block-building sandbox in Three.js.",
     f: ["A 20 by 20 grass floor. Click a face to place a block next to it, and right-click (or long-press) to remove a block.",
@@ -527,7 +527,7 @@ window.PROMPTS = [
     ck: ["Blocks snap exactly to the grid.", "Removing works on touch devices.", "Save and load restore the exact world."],
     r: ["Add a first-person walk mode with WASD", "Add a day/night cycle", "Add an 'export' that copies the world as text"] },
 
-  { c: "3D", l: "Starter", t: "My name in 3D",
+  { c: "3D", l: "Starter", t: "My name in 3D", out: "outputs/name3d.html",
     role: "You are a motion designer who codes.",
     goal: "Show the name [NAME] in big chunky 3D letters that look great and react to me.",
     f: ["The name in thick 3D letters made with layered CSS text-shadows (or CSS 3D), slowly rotating left and right.",
@@ -542,7 +542,7 @@ window.PROMPTS = [
     ck: ["Works with mouse and touch.", "Long names still fit on a phone screen.", "Motion turns off with reduced-motion settings."],
     r: ["Add a 'party mode' that cycles colours to a beat", "Let me type a new word to show instead of my name", "Add a shadow on the 'floor' under the letters"] },
 
-  { c: "3D", l: "Level up", t: "DNA double helix",
+  { c: "3D", l: "Level up", t: "DNA double helix", out: "outputs/dna.html",
     role: "You are a biology teacher who codes in Three.js.",
     goal: "Build an interactive rotating 3D model of a DNA double helix.",
     f: ["Two backbone strands spiralling around each other, built from spheres and cylinders, with base pairs as rungs.",
@@ -558,7 +558,7 @@ window.PROMPTS = [
     ck: ["Pairs are always A–T and G–C.", "Unzip and zip animate smoothly.", "The legend matches the colours."],
     r: ["Add labels for sugar and phosphate", "Add a mutation mode that swaps a base and shows what changed", "Add a 'replication' animation"] },
 
-  { c: "3D", l: "Level up", t: "Tilt marble maze",
+  { c: "3D", l: "Level up", t: "Tilt marble maze", out: "outputs/marble.html",
     role: "You are a Three.js game developer.",
     goal: "Build a 3D marble maze where tilting the board rolls the marble to the goal.",
     f: ["A wooden board with walls forming a maze, and a shiny marble.",
@@ -573,7 +573,7 @@ window.PROMPTS = [
     ck: ["The marble never passes through walls.", "Tilt control asks for permission on iPhone.", "All 3 levels are solvable."],
     r: ["Add moving obstacles", "Add a level editor", "Add a ghost marble of my best run"] },
 
-  { c: "3D", l: "Starter", t: "Galaxy generator",
+  { c: "3D", l: "Starter", t: "Galaxy generator", out: "outputs/galaxy.html",
     role: "You are a creative coder who makes generative art in Three.js.",
     goal: "Build a beautiful spiral galaxy made of tens of thousands of particles, with sliders to design my own.",
     f: ["A spiral galaxy of 50,000 points using BufferGeometry and additive blending, with colours fading from a warm centre to cool outer arms.",

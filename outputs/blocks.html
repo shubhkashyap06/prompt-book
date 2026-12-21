@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block World Builder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9ED3F0; font-family: Silkscreen, monospace; -webkit-user-select: none; user-select: none; }
+  canvas { display: block; touch-action: none; }
+  .tools { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; background: rgba(30,30,30,.8); border-radius: 12px; max-width: calc(100vw - 16px); overflow-x: auto; }
+  .tools button { flex: none; min-width: 64px; min-height: 58px; border-radius: 8px; border: 3px solid transparent; color: #fff; font: 11px Silkscreen, monospace; cursor: pointer; display: grid; place-items: center; gap: 2px; background: #333; }
+  .tools button i { width: 22px; height: 22px; border-radius: 3px; display: block; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+  .tools button[aria-pressed=true] { border-color: #FFE57A; }
+  .act { position: fixed; top: 12px; left: 12px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 24px); }
+  .act button { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 0; background: #fff; font: 12px Silkscreen, monospace; cursor: pointer; box-shadow: 0 3px 0 #999; }
+  .hint { position: fixed; top: 60px; left: 12px; font: 12px system-ui, sans-serif; color: #1e3a4a; background: rgba(255,255,255,.7); padding: 4px 8px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="act"><button id="undo">Undo</button><button id="clear">Clear</button><button id="house">Random house</button><button id="save">Save</button><button id="load">Load</button></div>
+<p class="hint">Tap to place · right-click or long-press to remove · drag to look</p>
+<div class="tools" id="tools"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+  const TYPES = { grass: { c: 0x5DAE3F }, stone: { c: 0x8E8E8E }, wood: { c: 0xA0522D }, glass: { c: 0xBEE9F5, o: .35 }, water: { c: 0x3FA7D6, o: .6 }, light: { c: 0xFFE57A, glow: true } };
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ED3F0); scene.fog = new THREE.Fog(0x9ED3F0, 30, 60);
+  const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 200); cam.position.set(16, 14, 18);
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(innerWidth, innerHeight); document.body.prepend(ren.domElement);
+  const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = 1.45; ctl.minDistance = 5; ctl.maxDistance = 45;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x557744, .8)); const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(10, 20, 6); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshLambertMaterial({ color: 0x5DAE3F })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const grid = new THREE.GridHelper(20, 20, 0x3E7A2A, 0x3E7A2A); grid.position.y = .01; grid.material.opacity = .35; grid.material.transparent = true; scene.add(grid);
+  const geo = new THREE.BoxGeometry(1, 1, 1), mats = {};
+  for (const k in TYPES) { const t = TYPES[k]; mats[k] = new THREE.MeshLambertMaterial({ color: t.c, transparent: !!t.o, opacity: t.o || 1, emissive: t.glow ? t.c : 0x000000, emissiveIntensity: t.glow ? .8 : 0 }); }
+  const blocks = new Map(), key = (x, y, z) => `${x},${y},${z}`, history = [];
+  let type = "grass";
+  function put(x, y, z, t, rec = true) { if (Math.abs(x) > 9.5 || Math.abs(z) > 9.5 || y < 0 || y > 30 || blocks.has(key(x, y, z))) return; const m = new THREE.Mesh(geo, mats[t]); m.position.set(x, y + .5, z); m.userData = { x, y, z, t }; scene.add(m); blocks.set(key(x, y, z), m); if (rec) history.push({ a: "add", x, y, z, t }); }
+  function del(x, y, z, rec = true) { const m = blocks.get(key(x, y, z)); if (!m) return; scene.remove(m); blocks.delete(key(x, y, z)); if (rec) history.push({ a: "del", x, y, z, t: m.userData.t }); }
+  const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, depthWrite: false })); ghost.visible = false; scene.add(ghost);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffffff })); ghost.add(edges);
+  const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+  function target(e) {
+    mv.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mv, cam);
+    const hit = ray.intersectObjects([ground, ...blocks.values()])[0]; if (!hit) return null;
+    if (hit.object === ground) return { place: [Math.round(hit.point.x), 0, Math.round(hit.point.z)] };
+    const u = hit.object.userData, n = hit.face.normal;
+    return { place: [u.x + Math.round(n.x), u.y + Math.round(n.y), u.z + Math.round(n.z)], block: [u.x, u.y, u.z] };
+  }
+  const cv = ren.domElement; let down = null, press = null;
+  cv.addEventListener("pointermove", e => { const t = target(e); ghost.visible = !!t; if (t) ghost.position.set(t.place[0], t.place[1] + .5, t.place[2]); if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) clearTimeout(press); });
+  cv.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, b: e.button, long: false }; clearTimeout(press); if (e.pointerType !== "mouse") press = setTimeout(() => { down.long = true; const t = target(e); if (t && t.block) del(...t.block); }, 500); });
+  cv.addEventListener("pointerup", e => { clearTimeout(press); if (!down || down.long || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; } const t = target(e); if (t) { if (down.b === 2) { if (t.block) del(...t.block); } else put(...t.place, type); } down = null; });
+  cv.addEventListener("contextmenu", e => e.preventDefault());
+  const tools = document.getElementById("tools");
+  tools.innerHTML = Object.keys(TYPES).map(k => `<button data-k="${k}" aria-pressed="${k === type}"><i style="background:#${TYPES[k].c.toString(16).padStart(6, "0")};opacity:${TYPES[k].o ? .7 : 1}"></i>${k}</button>`).join("");
+  tools.onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; type = b.dataset.k; tools.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  addEventListener("keydown", e => { const i = +e.key - 1; const ks = Object.keys(TYPES); if (ks[i]) tools.children[i].click(); });
+  document.getElementById("undo").onclick = () => { const h = history.pop(); if (!h) return; if (h.a === "add") del(h.x, h.y, h.z, false); else put(h.x, h.y, h.z, h.t, false); };
+  document.getElementById("clear").onclick = () => { [...blocks.values()].forEach(m => scene.remove(m)); blocks.clear(); history.length = 0; };
+  function house() {
+    const w = 4 + Math.floor(Math.random() * 3), d = 4 + Math.floor(Math.random() * 3), h = 3, ox = Math.floor(Math.random() * (14 - w)) - 7, oz = Math.floor(Math.random() * (14 - d)) - 7;
+    for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) put(ox + x, 0, oz + z, "stone");
+    for (let y = 1; y <= h; y++) for (let x = 0; x < w; x++) for (let z = 0; z < d; z++) {
+      if (x > 0 && x < w - 1 && z > 0 && z < d - 1) continue;
+      if (z === 0 && x === Math.floor(w / 2) && y <= 2) continue; // door
+      put(ox + x, y, oz + z, (y === 2 && (x === 0 || x === w - 1) && z === Math.floor(d / 2)) ? "glass" : "wood");
+    }
+    for (let s = 0; s <= Math.ceil(w / 2); s++) for (let z = -1; z <= d; z++) { put(ox + s - 1 + 1, h + 1 + s, oz + z, "stone"); put(ox + w - s - 1, h + 1 + s, oz + z, "stone"); }
+    put(ox + Math.floor(w / 2), 1, oz + Math.floor(d / 2), "light");
+  }
+  document.getElementById("house").onclick = house;
+  document.getElementById("save").onclick = () => { try { localStorage.setItem("block-world", JSON.stringify([...blocks.values()].map(m => m.userData))); flash("save", "Saved!"); } catch (e) {} };
+  document.getElementById("load").onclick = () => { let d; try { d = JSON.parse(localStorage.getItem("block-world")); } catch (e) {} if (!d) return flash("load", "Nothing saved"); document.getElementById("clear").click(); d.forEach(b => put(b.x, b.y, b.z, b.t, false)); };
+  function flash(id, msg) { const el = document.getElementById(id), old = el.dataset.t || el.textContent; el.dataset.t = old; el.textContent = msg; setTimeout(() => el.textContent = old, 1200); }
+  house(); history.length = 0;
+  addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+  (function loop() { ctl.update(); ren.render(scene, cam); requestAnimationFrame(loop); })();
+})();
+</script>
+</body>
+</html>
