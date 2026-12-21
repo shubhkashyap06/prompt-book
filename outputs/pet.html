@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Digital Pet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #FFF0F5; color: #4A3B47; font: 500 16px/1.4 'Baloo 2', sans-serif; padding: 16px; transition: background .6s; }
+  body.night { background: #2B2440; color: #EDE7F6; }
+  main { max-width: 480px; margin: 0 auto; text-align: center; }
+  .name { display: flex; gap: 8px; justify-content: center; align-items: center; } .name input { font: 700 28px 'Baloo 2', sans-serif; border: 0; background: transparent; text-align: center; width: 220px; color: inherit; border-bottom: 2px dashed rgba(0,0,0,.15); }
+  .colors { display: flex; gap: 6px; justify-content: center; margin: 4px 0; } .colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); cursor: pointer; }
+  .bars { display: grid; gap: 6px; margin: 10px 0; text-align: left; } .bar { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; font-weight: 700; }
+  .bar div { height: 14px; border-radius: 99px; background: rgba(0,0,0,.08); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 99px; transition: width .5s; }
+  .stage { position: relative; height: 300px; }
+  svg#pet { width: 260px; height: 280px; cursor: pointer; touch-action: none; }
+  #pet .body { transition: fill .4s; }
+  .bounce { animation: bounce .5s cubic-bezier(.3,1.8,.5,1); } @keyframes bounce { 40% { transform: translateY(-30px) scale(1.05, .95); } }
+  .mood { font-weight: 700; min-height: 26px; }
+  .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; } .acts button { min-height: 64px; border-radius: 16px; border: 0; background: #fff; font: 700 14px 'Baloo 2', sans-serif; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.08); color: #4A3B47; } .acts button span { display: block; font-size: 24px; }
+  .ball { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #A0C4FF; box-shadow: inset -5px -5px 0 rgba(0,0,0,.12); cursor: pointer; }
+  .bubbles i { position: absolute; border-radius: 50%; border: 2px solid #A0C4FF; background: rgba(160,196,255,.2); pointer-events: none; }
+  .z { position: absolute; font-weight: 700; font-size: 26px; color: #A0C4FF; animation: z 2s linear infinite; } @keyframes z { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(30px, -60px); opacity: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="name"><input id="nm" aria-label="Pet name" maxlength="14"></div>
+  <div class="colors" id="cols"></div>
+  <div class="bars"><div class="bar">🍙 Hunger<div><i id="bH" style="background:#FF6B6B"></i></div></div><div class="bar">😊 Happy<div><i id="bP" style="background:#FFD93D"></i></div></div><div class="bar">⚡ Energy<div><i id="bE" style="background:#6BCB77"></i></div></div></div>
+  <div class="stage" id="stage">
+    <svg id="pet" viewBox="0 0 260 280" aria-label="Your pet">
+      <ellipse cx="130" cy="262" rx="80" ry="12" fill="rgba(0,0,0,.08)"/>
+      <g id="pg">
+        <ellipse cx="78" cy="70" rx="24" ry="34" class="body" transform="rotate(-25 78 70)"/><ellipse cx="182" cy="70" rx="24" ry="34" class="body" transform="rotate(25 182 70)"/>
+        <ellipse cx="78" cy="72" rx="12" ry="20" fill="#FFD1DC" transform="rotate(-25 78 72)"/><ellipse cx="182" cy="72" rx="12" ry="20" fill="#FFD1DC" transform="rotate(25 182 72)"/>
+        <ellipse cx="130" cy="160" rx="100" ry="100" class="body"/>
+        <ellipse cx="130" cy="190" rx="60" ry="50" fill="rgba(255,255,255,.35)"/>
+        <g id="eyes"><g><ellipse cx="95" cy="140" rx="17" ry="20" fill="#fff"/><circle class="pupil" cx="95" cy="142" r="9" fill="#3A2E39"/></g><g><ellipse cx="165" cy="140" rx="17" ry="20" fill="#fff"/><circle class="pupil" cx="165" cy="142" r="9" fill="#3A2E39"/></g></g>
+        <g id="lids" opacity="0"><rect x="76" y="118" width="38" height="44" fill="inherit" class="body"/><rect x="146" y="118" width="38" height="44" class="body"/><path d="M78 142 q17 10 34 0 M148 142 q17 10 34 0" stroke="#3A2E39" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+        <ellipse cx="72" cy="178" rx="13" ry="8" fill="#FF8FA3" opacity=".55"/><ellipse cx="188" cy="178" rx="13" ry="8" fill="#FF8FA3" opacity=".55"/>
+        <path id="mouth" d="M110 180 q20 18 40 0" stroke="#3A2E39" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g id="dirt" opacity="0"><circle cx="70" cy="215" r="9" fill="#8B6F47" opacity=".5"/><circle cx="190" cy="205" r="7" fill="#8B6F47" opacity=".5"/><circle cx="150" cy="235" r="6" fill="#8B6F47" opacity=".5"/></g>
+      </g>
+    </svg>
+  </div>
+  <p class="mood" id="mood" aria-live="polite"></p>
+  <div class="acts"><button id="feed"><span>🍙</span>Feed</button><button id="play"><span>⚽</span>Play</button><button id="sleep"><span>🌙</span>Sleep</button><button id="clean"><span>🫧</span>Clean</button></div>
+</main>
+<script>
+(() => {
+  const COLS = ["#FFB5A7", "#A0C4FF", "#CAFFBF", "#FDFFB6", "#BDB2FF", "#FFD6A5"];
+  const $ = id => document.getElementById(id);
+  let S; try { S = JSON.parse(localStorage.getItem("pet")); } catch (e) {}
+  if (!S) S = { name: "Momo", col: 0, hunger: 80, happy: 80, energy: 80, dirt: 0, t: Date.now(), asleep: false };
+  // Stats drop with real time, even while the page is closed (we compare saved timestamps)
+  const RATE = { hunger: 6, happy: 4, energy: 3 }; // points lost per hour
+  function catchUp() { const hrs = (Date.now() - S.t) / 36e5; S.t = Date.now();
+    if (S.asleep) S.energy = Math.min(100, S.energy + hrs * 40); else S.energy = Math.max(0, S.energy - hrs * RATE.energy);
+    S.hunger = Math.max(0, S.hunger - hrs * RATE.hunger); S.happy = Math.max(0, S.happy - hrs * RATE.happy * (S.dirt > 50 ? 2 : 1)); S.dirt = Math.min(100, S.dirt + hrs * 5); }
+  const save = () => { try { localStorage.setItem("pet", JSON.stringify(S)); } catch (e) {} };
+  $("nm").value = S.name; $("nm").oninput = e => { S.name = e.target.value || "Momo"; save(); mood(); };
+  $("cols").innerHTML = COLS.map((c, i) => `<button style="background:${c}" data-i="${i}" aria-label="Colour ${i + 1}"></button>`).join("");
+  $("cols").onclick = e => { const i = e.target.dataset.i; if (i == null) return; S.col = +i; save(); paint(); };
+  function paint() { document.querySelectorAll("#pet .body").forEach(b => b.setAttribute("fill", COLS[S.col]));
+    $("bH").style.width = S.hunger + "%"; $("bP").style.width = S.happy + "%"; $("bE").style.width = S.energy + "%"; $("dirt").setAttribute("opacity", S.dirt > 40 ? 1 : S.dirt / 40);
+    document.body.classList.toggle("night", S.asleep); $("lids").setAttribute("opacity", S.asleep ? 1 : 0); $("sleep").innerHTML = S.asleep ? "<span>☀️</span>Wake up" : "<span>🌙</span>Sleep"; mood(); }
+  function mood() { let m, mouth;
+    if (S.asleep) { m = `${S.name} is fast asleep… zzz`; mouth = "M120 188 q10 6 20 0"; }
+    else if (S.hunger < 30) { m = `${S.name} is hungry! 🍙`; mouth = "M112 192 q18 -14 36 0"; }
+    else if (S.energy < 25) { m = `${S.name} is sleepy… 🥱`; mouth = "M120 186 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0"; }
+    else if (S.happy < 35) { m = `${S.name} is bored. Play with me?`; mouth = "M112 188 h36"; }
+    else if (S.dirt > 60) { m = `${S.name} feels a bit grubby. 🫧`; mouth = "M112 188 q18 -8 36 0"; }
+    else { m = `${S.name} is happy! 💖`; mouth = "M110 180 q20 22 40 0"; }
+    $("mood").textContent = m; $("mouth").setAttribute("d", mouth); }
+  function bounce() { const g = $("pg"); g.classList.remove("bounce"); void g.getBBox(); g.style.transformOrigin = "130px 260px"; g.classList.add("bounce"); }
+  $("pet").addEventListener("click", () => { if (S.asleep) return; bounce(); S.happy = Math.min(100, S.happy + 2); save(); paint(); });
+  $("feed").onclick = () => { if (S.asleep) return; S.hunger = Math.min(100, S.hunger + 25); S.dirt = Math.min(100, S.dirt + 8); bounce(); save(); paint(); };
+  $("sleep").onclick = () => { S.asleep = !S.asleep; save(); paint(); zzz(); };
+  $("clean").onclick = () => { if (S.asleep) return; S.dirt = 0; S.happy = Math.min(100, S.happy + 5); bubbles(); save(); paint(); };
+  $("play").onclick = () => { if (S.asleep || $("stage").querySelector(".ball")) return; const b = document.createElement("div"); b.className = "ball"; $("stage").appendChild(b); let caught = 0, x = 40, y = 40, vx = 3, vy = 2;
+    const W = $("stage").clientWidth - 34, H = $("stage").clientHeight - 34, iv = setInterval(() => { x += vx; y += vy; if (x < 0 || x > W) vx *= -1; if (y < 0 || y > H) vy *= -1; b.style.left = x + "px"; b.style.top = y + "px"; }, 16);
+    b.onclick = () => { caught++; vx *= 1.3; vy *= 1.3; bounce(); $("mood").textContent = `Caught ${caught}/3!`; if (caught >= 3) { clearInterval(iv); b.remove(); S.happy = Math.min(100, S.happy + 30); S.energy = Math.max(0, S.energy - 10); save(); paint(); } };
+    setTimeout(() => { if (b.isConnected) { clearInterval(iv); b.remove(); S.happy = Math.min(100, S.happy + caught * 8); save(); paint(); } }, 8000); };
+  function bubbles() { const st = $("stage"); for (let i = 0; i < 14; i++) { const d = document.createElement("i"), s = 10 + Math.random() * 26; d.style.cssText = `width:${s}px;height:${s}px;left:${30 + Math.random() * 70}%;top:70%`; d.className = ""; const wrap = st.querySelector(".bubbles") || st.appendChild(Object.assign(document.createElement("div"), { className: "bubbles" })); wrap.appendChild(d); d.animate([{ transform: "translate(-50%,0)", opacity: 1 }, { transform: `translate(-50%,-${150 + Math.random() * 100}px)`, opacity: 0 }], { duration: 1400 + Math.random() * 600 }).onfinish = () => d.remove(); } }
+  function zzz() { $("stage").querySelectorAll(".z").forEach(z => z.remove()); if (!S.asleep) return; [0, .7, 1.4].forEach(d => { const z = document.createElement("span"); z.className = "z"; z.textContent = "z"; z.style.left = "62%"; z.style.top = "18%"; z.style.animationDelay = d + "s"; $("stage").appendChild(z); }); }
+  // eyes follow the pointer, and blink every few seconds
+  addEventListener("pointermove", e => { const r = $("pet").getBoundingClientRect(); document.querySelectorAll(".pupil").forEach((p, i) => { const ex = r.left + (i ? 165 : 95) / 260 * r.width, ey = r.top + 142 / 280 * r.height, a = Math.atan2(e.clientY - ey, e.clientX - ex), d = Math.min(7, Math.hypot(e.clientX - ex, e.clientY - ey) / 20);
+    p.setAttribute("cx", (i ? 165 : 95) + Math.cos(a) * d); p.setAttribute("cy", 142 + Math.sin(a) * d); }); });
+  setInterval(() => { if (S.asleep) return; $("eyes").style.transform = "scaleY(.1)"; $("eyes").style.transformOrigin = "130px 140px"; setTimeout(() => $("eyes").style.transform = "", 140); }, 3500);
+  setInterval(() => { catchUp(); save(); paint(); }, 10000);
+  catchUp(); save(); paint(); zzz();
+})();
+</script>
+</body>
+</html>

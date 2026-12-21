@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #1C1C1C; color: #BDBDBD; font: 600 14px 'Chakra Petch', sans-serif; padding: 18px 12px; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { color: #FF5F1F; margin: 0 0 12px; font-size: 30px; letter-spacing: .04em; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+  .top button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid #3A3A3A; background: #2E2E2E; color: #EEE; font: 600 14px 'Chakra Petch', sans-serif; cursor: pointer; }
+  .top button.play { background: #FF5F1F; border-color: #FF5F1F; color: #111; min-width: 110px; }
+  .top label { display: flex; align-items: center; gap: 8px; } input[type=range] { accent-color: #FF5F1F; width: 120px; }
+  .grid { overflow-x: auto; padding-bottom: 4px; }
+  .row { display: grid; grid-template-columns: 74px 54px repeat(16, minmax(30px, 1fr)); gap: 5px; align-items: center; margin-bottom: 6px; min-width: 720px; }
+  .row .nm { font-size: 13px; } .row .ctl { display: flex; gap: 2px; align-items: center; } .row .ctl input { width: 34px; } .row .ctl button { width: 20px; height: 20px; padding: 0; border-radius: 4px; border: 1px solid #555; background: none; color: #BDBDBD; font-size: 10px; cursor: pointer; } .row .ctl button.m { background: #E53935; color: #fff; border-color: #E53935; }
+  .pad { aspect-ratio: 1; border-radius: 6px; border: 0; background: #2E2E2E; cursor: pointer; transition: background .08s, transform .08s; }
+  .pad:nth-child(4n+3) { background: #363636; }
+  .pad.on { background: #FF5F1F; box-shadow: 0 0 10px rgba(255,95,31,.5); }
+  .pad.now { outline: 2px solid #FFE066; } .pad.on.now { background: #FFE066; transform: scale(1.08); }
+  .steps { display: grid; grid-template-columns: 74px 54px repeat(16, minmax(30px, 1fr)); gap: 5px; min-width: 720px; font-size: 11px; text-align: center; color: #666; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>BEAT MAKER</h1>
+  <div class="top">
+    <button class="play" id="play">▶ Play</button>
+    <label>Tempo <input type="range" id="bpm" min="60" max="180" value="92"><span id="bv">92</span> BPM</label>
+    <label>Swing <input type="range" id="swing" min="0" max="60" value="10"><span id="sv">10</span>%</label>
+    <button data-p="hiphop">Hip-hop</button><button data-p="bhangra">Bhangra-inspired</button><button data-p="lofi">Lo-fi</button><button id="rnd">🎲 Random</button><button id="clear">Clear</button><button id="save">Save</button><button id="load">Load</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p>Space = play/stop. Click the pads to switch beats on and off. All sounds are made live with the Web Audio API.</p>
+</main>
+<script>
+(() => {
+  const ROWS = ["Kick", "Snare", "Hi-hat", "Clap", "Tom", "Bass"];
+  const P = {
+    hiphop: { bpm: 90, sw: 20, g: ["1000001000100000", "0000100000001000", "1010101010101010", "0000100000001001", "0000000000000100", "1000001000100000"] },
+    bhangra: { bpm: 112, sw: 0, g: ["1001001010010010", "0000100100001001", "1111111111111111", "0010001000100010", "1000100110001001", "1001000010010000"] },
+    lofi: { bpm: 78, sw: 35, g: ["1000000010100000", "0000100000001000", "0010101000101010", "0000000000001000", "0000000100000000", "1000000000100010"] }
+  };
+  let grid = P.hiphop.g.map(r => [...r].map(Number)), vol = ROWS.map(() => .8), mute = ROWS.map(() => false);
+  const $ = id => document.getElementById(id), G = $("grid");
+  function build() { G.innerHTML = `<div class="steps"><span></span><span></span>${[...Array(16)].map((_, i) => `<span>${i + 1}</span>`).join("")}</div>` + ROWS.map((n, r) => `<div class="row"><span class="nm">${n}</span><span class="ctl"><input type="range" min="0" max="1" step=".05" value="${vol[r]}" data-v="${r}" aria-label="${n} volume"><button data-m="${r}" class="${mute[r] ? "m" : ""}" aria-label="Mute ${n}">M</button></span>${grid[r].map((v, s) => `<button class="pad${v ? " on" : ""}" data-r="${r}" data-s="${s}" aria-label="${n} step ${s + 1}"></button>`).join("")}</div>`).join(""); }
+  G.addEventListener("click", e => { const p = e.target.closest(".pad"); if (p) { const r = +p.dataset.r, s = +p.dataset.s; grid[r][s] ^= 1; p.classList.toggle("on", !!grid[r][s]); if (grid[r][s]) { ensure(); sound(r, A.currentTime); } }
+    const m = e.target.dataset.m; if (m != null) { mute[m] = !mute[m]; e.target.classList.toggle("m", mute[m]); } });
+  G.addEventListener("input", e => { const v = e.target.dataset.v; if (v != null) vol[v] = +e.target.value; });
+  // ---- synth voices ----
+  let A, master, noiseBuf;
+  function ensure() { if (A) return; A = new (window.AudioContext || window.webkitAudioContext)(); master = A.createGain(); master.gain.value = .8; master.connect(A.destination);
+    noiseBuf = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const env = (t, peak, dur) => { const g = A.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); g.connect(master); return g; };
+  const noise = (t, dur, type, freq, peak) => { const s = A.createBufferSource(); s.buffer = noiseBuf; const f = A.createBiquadFilter(); f.type = type; f.frequency.value = freq; s.connect(f).connect(env(t, peak, dur)); s.start(t); s.stop(t + dur); };
+  const tone = (t, f0, f1, dur, peak, type = "sine") => { const o = A.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(env(t, peak, dur)); o.start(t); o.stop(t + dur); };
+  const BASS = [55, 55, 65.41, 49, 55, 73.42, 65.41, 49];
+  function sound(r, t, step = 0) { if (mute[r]) return; const v = vol[r]; if (v <= 0) return;
+    if (r === 0) tone(t, 150, 40, .45, 1 * v);
+    if (r === 1) { noise(t, .18, "highpass", 1200, .6 * v); tone(t, 220, 160, .12, .4 * v, "triangle"); }
+    if (r === 2) noise(t, .05, "highpass", 7000, .35 * v);
+    if (r === 3) [0, .012, .024].forEach(d => noise(t + d, .12, "bandpass", 1500, .5 * v));
+    if (r === 4) tone(t, 180, 90, .3, .7 * v);
+    if (r === 5) { const f = BASS[Math.floor(step / 2) % BASS.length]; tone(t, f, f * .99, .28, .55 * v, "sawtooth"); } }
+  // ---- scheduler: look ahead a little so the timing stays tight ----
+  let playing = false, step = 0, nextT = 0, timer = null; const shown = [];
+  function sched() { const bpm = +$("bpm").value, sixteenth = 60 / bpm / 4, sw = +$("swing").value / 100;
+    while (nextT < A.currentTime + .1) { const t = nextT + (step % 2 ? sixteenth * sw * .66 : 0); grid.forEach((row, r) => { if (row[step]) sound(r, t, step); }); shown.push([step, t]); nextT += sixteenth; step = (step + 1) % 16; }
+    while (shown.length && shown[0][1] <= A.currentTime) { const [s] = shown.shift(); G.querySelectorAll(".pad.now").forEach(p => p.classList.remove("now")); G.querySelectorAll(`.pad[data-s="${s}"]`).forEach(p => p.classList.add("now")); } }
+  function toggle() { ensure(); if (A.state === "suspended") A.resume(); playing = !playing; $("play").textContent = playing ? "■ Stop" : "▶ Play";
+    if (playing) { step = 0; nextT = A.currentTime + .05; shown.length = 0; timer = setInterval(sched, 20); } else { clearInterval(timer); G.querySelectorAll(".pad.now").forEach(p => p.classList.remove("now")); } }
+  $("play").onclick = toggle; addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT") { e.preventDefault(); toggle(); } });
+  $("bpm").oninput = () => $("bv").textContent = $("bpm").value; $("swing").oninput = () => $("sv").textContent = $("swing").value;
+  document.querySelector(".top").addEventListener("click", e => { const p = e.target.dataset.p; if (!p) return; const pr = P[p]; grid = pr.g.map(r => [...r].map(Number)); $("bpm").value = pr.bpm; $("swing").value = pr.sw; $("bpm").oninput(); $("swing").oninput(); build(); });
+  $("rnd").onclick = () => { const prob = [.3, .15, .6, .12, .12, .25]; grid = ROWS.map((_, r) => [...Array(16)].map((_, s) => (r === 0 && s % 8 === 0) || (r === 1 && (s === 4 || s === 12)) ? 1 : +(Math.random() < prob[r]))); build(); };
+  $("clear").onclick = () => { grid = ROWS.map(() => Array(16).fill(0)); build(); };
+  $("save").onclick = () => { try { localStorage.setItem("beats", JSON.stringify({ grid, bpm: $("bpm").value, sw: $("swing").value, vol, mute })); $("save").textContent = "Saved!"; setTimeout(() => $("save").textContent = "Save", 1000); } catch (e) {} };
+  $("load").onclick = () => { try { const d = JSON.parse(localStorage.getItem("beats")); if (!d) return; grid = d.grid; vol = d.vol; mute = d.mute; $("bpm").value = d.bpm; $("swing").value = d.sw; $("bpm").oninput(); $("swing").oninput(); build(); } catch (e) {} };
+  $("bpm").value = P.hiphop.bpm; $("swing").value = P.hiphop.sw; $("bpm").oninput(); $("swing").oninput(); build();
+})();
+</script>
+</body>
+</html>

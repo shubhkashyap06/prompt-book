@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing Pad</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@600&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; font: 600 13px Figtree, sans-serif; }
+  canvas { position: fixed; inset: 0; touch-action: none; cursor: crosshair; }
+  .bar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; background: #1F1F1F; color: #F5F5F5; padding: 8px 10px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: calc(100vw - 16px); overflow-x: auto; z-index: 2; }
+  .bar button { flex: none; min-width: 38px; height: 38px; border-radius: 9px; border: 2px solid transparent; background: #2C2C2C; color: #F5F5F5; font: 600 13px Figtree, sans-serif; cursor: pointer; padding: 0 8px; }
+  .bar button.on { border-color: #FF7A00; color: #FF7A00; }
+  .sw { width: 24px !important; min-width: 24px !important; height: 24px !important; border-radius: 50% !important; padding: 0 !important; border: 2px solid #444 !important; }
+  .sw.on { border-color: #FF7A00 !important; box-shadow: 0 0 0 2px #1F1F1F, 0 0 0 4px #FF7A00; }
+  .sep { width: 1px; height: 26px; background: #444; flex: none; }
+  input[type=range] { width: 80px; accent-color: #FF7A00; flex: none; } input[type=color] { width: 30px; height: 30px; border: 0; padding: 0; background: none; flex: none; }
+  .pal { display: grid; grid-template-columns: repeat(6, 24px); gap: 4px; flex: none; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar" id="bar">
+  <button id="pen" class="on" title="Pen">✏️</button><button id="rain" title="Rainbow brush">🌈</button><button id="eraser" title="Eraser">🧽</button>
+  <span class="sep"></span><input type="range" id="size" min="1" max="60" value="6" aria-label="Brush size">
+  <span class="sep"></span><div class="pal" id="pal"></div><input type="color" id="custom" value="#FF7A00" aria-label="Custom colour">
+  <span class="sep"></span><button id="sym" title="Symmetry">Sym: off</button>
+  <span class="sep"></span><button id="undo">↶</button><button id="redo">↷</button><button id="clear">Clear</button><button id="save">Save</button>
+</div>
+<script>
+(() => {
+  const COLS = ["#111111", "#FFFFFF", "#E63946", "#FF7A00", "#FFD23F", "#7BC950", "#2A9D8F", "#3A86FF", "#6A4C93", "#FF70A6", "#8B5E34", "#9CA3AF"];
+  const cv = document.getElementById("cv"), cx = cv.getContext("2d"), $ = id => document.getElementById(id);
+  let tool = "pen", color = COLS[0], sym = 0, hue = 0, undo = [], redo = [], W, H, D;
+  function size() { const img = cv.width ? cx.getImageData(0, 0, cv.width, cv.height) : null; D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; cv.style.width = W + "px"; cv.style.height = H + "px"; cx.setTransform(D, 0, 0, D, 0, 0); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); if (img) cx.putImageData(img, 0, 0); cx.lineCap = cx.lineJoin = "round"; }
+  addEventListener("resize", size); size();
+  $("pal").innerHTML = COLS.map(c => `<button class="sw${c === color ? " on" : ""}" style="background:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join("");
+  $("pal").onclick = e => { const c = e.target.dataset.c; if (!c) return; color = c; $("pal").querySelectorAll(".sw").forEach(s => s.classList.toggle("on", s.dataset.c === c)); if (tool !== "pen") setTool("pen"); };
+  $("custom").oninput = e => { color = e.target.value; $("pal").querySelectorAll(".sw").forEach(s => s.classList.remove("on")); if (tool !== "pen") setTool("pen"); };
+  const setTool = t => { tool = t; ["pen", "rain", "eraser"].forEach(k => $(k).classList.toggle("on", k === t)); };
+  $("pen").onclick = () => setTool("pen"); $("rain").onclick = () => setTool("rain"); $("eraser").onclick = () => setTool("eraser");
+  $("sym").onclick = () => { sym = sym === 0 ? 4 : sym === 4 ? 8 : 0; $("sym").textContent = "Sym: " + (sym || "off"); $("sym").classList.toggle("on", !!sym); };
+  const snap = () => { undo.push(cx.getImageData(0, 0, cv.width, cv.height)); if (undo.length > 30) undo.shift(); redo = []; };
+  $("undo").onclick = () => { if (!undo.length) return; redo.push(cx.getImageData(0, 0, cv.width, cv.height)); cx.putImageData(undo.pop(), 0, 0); };
+  $("redo").onclick = () => { if (!redo.length) return; undo.push(cx.getImageData(0, 0, cv.width, cv.height)); cx.putImageData(redo.pop(), 0, 0); };
+  $("clear").onclick = () => { snap(); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); };
+  $("save").onclick = () => { const a = document.createElement("a"); a.download = "my-drawing.png"; a.href = cv.toDataURL("image/png"); a.click(); };
+  addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); e.shiftKey ? $("redo").click() : $("undo").click(); } });
+  // drawing with smooth quadratic curves through the midpoints of the pointer samples
+  let pts = null;
+  function mirror(x, y) { if (!sym) return [[x, y]]; const cx0 = W / 2, cy0 = H / 2, dx = x - cx0, dy = y - cy0, out = []; for (let i = 0; i < sym; i++) { const a = i * 2 * Math.PI / sym, c = Math.cos(a), s = Math.sin(a); out.push([cx0 + dx * c - dy * s, cy0 + dx * s + dy * c]); if (sym === 8) out.push([cx0 + dx * c + dy * s, cy0 + dx * s - dy * c]); } return sym === 8 ? out.slice(0, 16) : out; }
+  function seg(p0, p1, p2, w) { cx.lineWidth = w; cx.strokeStyle = tool === "eraser" ? "#fff" : tool === "rain" ? `hsl(${hue},90%,55%)` : color;
+    const n = mirror(0, 0).length; for (let k = 0; k < n; k++) { const a = mirror(...p0)[k], b = mirror(...p1)[k], c = mirror(...p2)[k]; cx.beginPath(); cx.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); cx.quadraticCurveTo(b[0], b[1], (b[0] + c[0]) / 2, (b[1] + c[1]) / 2); cx.stroke(); } }
+  const width = e => +$("size").value * (e.pointerType === "pen" && e.pressure ? .4 + e.pressure * 1.2 : 1);
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); snap(); pts = [[e.clientX, e.clientY], [e.clientX, e.clientY]]; seg(pts[0], pts[0], pts[1], width(e)); });
+  cv.addEventListener("pointermove", e => { if (!pts) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of evs) { pts.push([ev.clientX, ev.clientY]); if (pts.length > 3) pts.shift(); hue = (hue + 2) % 360; seg(pts[pts.length - 3], pts[pts.length - 2], pts[pts.length - 1], width(ev)); } });
+  const end = () => pts = null; cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  // a little welcome doodle so the page isn't blank
+  cx.font = "600 34px Figtree, sans-serif"; cx.fillStyle = "#E5E7EB"; cx.textAlign = "center"; cx.fillText("Draw anything ✏️", W / 2, H / 2);
+})();
+</script>
+</body>
+</html>

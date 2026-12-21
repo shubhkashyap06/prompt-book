@@ -727,7 +727,7 @@ window.PROMPTS = [
     r: ["Add damping (air resistance)", "Add a double pendulum chaos mode", "Add a stopwatch students can use to measure by hand"] },
 
   // ---------------- FUN TOYS ----------------
-  { c: "Fun toys", l: "Level up", t: "Digital pet",
+  { c: "Fun toys", l: "Level up", t: "Digital pet", out: "outputs/pet.html",
     role: "You are a game designer who makes cute virtual pets.",
     goal: "Build a virtual pet that lives in my browser.",
     f: ["A cute pet drawn in SVG with expressive eyes and mouth that change with its mood (happy, hungry, sleepy, bored).",
@@ -741,7 +741,7 @@ window.PROMPTS = [
     ck: ["Stats decrease correctly after closing and reopening.", "The pet never reaches negative stats.", "Works on phones."],
     r: ["Add an evolution stage after 3 days", "Add outfits to unlock", "Add a daily mood diary"] },
 
-  { c: "Fun toys", l: "Starter", t: "Drawing pad",
+  { c: "Fun toys", l: "Starter", t: "Drawing pad", out: "outputs/drawing.html",
     role: "You are a designer of creative apps.",
     goal: "Build a drawing app that feels great to use.",
     f: ["A full-screen canvas with smooth lines (use quadratic curves between points).",
@@ -755,7 +755,7 @@ window.PROMPTS = [
     ck: ["Lines are smooth, not jagged.", "Undo and redo work after Clear.", "The canvas resizes without losing the drawing."],
     r: ["Add layers", "Add stickers I can stamp", "Add a time-lapse replay of my drawing"] },
 
-  { c: "Fun toys", l: "Level up", t: "Beat maker",
+  { c: "Fun toys", l: "Level up", t: "Beat maker", out: "outputs/beats.html",
     role: "You are a music producer who codes.",
     goal: "Build a 16-step drum machine in the browser.",
     f: ["Rows for kick, snare, hi-hat, clap, tom and a bass note, all generated with the Web Audio API (no audio files).",
@@ -771,7 +771,7 @@ window.PROMPTS = [
     ck: ["Timing stays steady even when the tab is busy.", "Audio starts only after a user click.", "Pads are big enough for fingers."],
     r: ["Add a piano row with a scale", "Add pattern A/B switching", "Add recording to a WAV file"] },
 
-  { c: "Fun toys", l: "Starter", t: "Which planet are you? quiz",
+  { c: "Fun toys", l: "Starter", t: "Which planet are you? quiz", out: "outputs/planetquiz.html",
     role: "You are a designer of fun personality quizzes.",
     goal: "Build a 'Which planet are you?' personality quiz.",
     f: ["7 questions, one at a time, each with 4 colourful answer buttons and a progress bar.",
@@ -785,7 +785,7 @@ window.PROMPTS = [
     ck: ["Every result is reachable.", "Percentages add up to 100.", "Looks great on phones."],
     r: ["Change it to 'Which superpower suits you?'", "Add sound effects on reveal", "Add a share card image"] },
 
-  { c: "Fun toys", l: "Starter", t: "Hype button",
+  { c: "Fun toys", l: "Starter", t: "Hype button", out: "outputs/hype.html",
     role: "You are a designer of feel-good micro apps.",
     goal: "Build a 'Hype Machine' that cheers students up during exam stress.",
     f: ["A huge 'HYPE ME UP' button. Each press shows a new encouraging message for a Class [CLASS] student with a bouncy animation and confetti.",
@@ -798,7 +798,7 @@ window.PROMPTS = [
     ck: ["Messages don't repeat until all have shown.", "The breathing timing is exactly 4-4-4.", "Motion turns off with reduced-motion settings."],
     r: ["Let me add my own messages", "Add a 'send to a friend' copy button", "Add a calm night theme"] },
 
-  { c: "Fun toys", l: "Level up", t: "Pixel art editor",
+  { c: "Fun toys", l: "Level up", t: "Pixel art editor", out: "outputs/pixel.html",
     role: "You are a designer of creative tools for kids and teens.",
     goal: "Build a pixel art editor.",
     f: ["A 32 by 32 grid. Click or drag to paint pixels; right-click or eraser to clear.",
@@ -813,7 +813,7 @@ window.PROMPTS = [
     ck: ["The fill bucket fills only connected pixels.", "Exported PNGs are sharp (no blur).", "Works with touch."],
     r: ["Add layers", "Add a sprite-sheet export", "Add a gallery saved in localStorage"] },
 
-  { c: "Fun toys", l: "Boss", t: "Music visualiser",
+  { c: "Fun toys", l: "Boss", t: "Music visualiser", out: "outputs/visualiser.html",
     role: "You are a creative coder who makes audio-reactive art.",
     goal: "Build a music visualiser that reacts to a song I choose from my computer.",
     f: ["A 'Choose a song' button (file input, MP3 or WAV) and play/pause controls.",
@@ -827,7 +827,7 @@ window.PROMPTS = [
     ck: ["It works with any MP3 file chosen by the user.", "It stays smooth (60 fps) on a laptop.", "Nothing plays until the user picks a song."],
     r: ["Add a microphone mode", "Add a lyrics-free 'beat detector' that flashes on each beat", "Add a recording of the visualiser as a video"] },
 
-  { c: "Fun toys", l: "Level up", t: "Generative art poster",
+  { c: "Fun toys", l: "Level up", t: "Generative art poster", out: "outputs/poster.html",
     role: "You are a generative artist and graphic designer.",
     goal: "Build a generative poster maker that creates a unique art poster every click.",
     f: ["A poster in A4 proportions with layered shapes (circles, arcs, grids, lines) placed by rules with randomness.",
