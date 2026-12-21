@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My portfolio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <b id="logo">Me</b>
+    <a href="#about">About</a>
+    <a href="#hobbies">Hobbies</a>
+    <a href="#dream">Dream</a>
+    <button id="mode" aria-label="Switch dark mode">Dark</button>
+  </nav>
+
+  <header class="hero">
+    <p class="hi">Hi, I'm</p>
+    <h1 id="name">Your name</h1>
+    <p class="tag"><span id="typed"></span><span class="cursor">|</span></p>
+    <button id="factBtn">Tell me a fun fact</button>
+    <p id="fact" class="fact"></p>
+  </header>
+
+  <section id="about">
+    <h2>About me</h2>
+    <p id="aboutText"></p>
+  </section>
+
+  <section id="hobbies">
+    <h2>What I love doing</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section id="dream">
+    <h2>My dream</h2>
+    <p>One day I want to be a <strong id="dreamText"></strong>.</p>
+  </section>
+
+  <footer>Made by <span id="footName"></span> with HTML, CSS and JavaScript</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

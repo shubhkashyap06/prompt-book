@@ -1,0 +1,52 @@
+/* Storybook colours */
+:root {
+  --desk: #2f6f5e;
+  --paper: #fffaf0;
+  --cover: #e4572e;
+  --ink: #2b2118;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh;
+  background: var(--desk);
+  font-family: "Patrick Hand", cursive;
+  color: var(--ink);
+  display: grid; place-items: center;
+}
+main { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 20px; }
+
+.book {
+  position: relative;
+  width: min(420px, 88vw); aspect-ratio: 3 / 4;
+  perspective: 1600px;
+}
+.page {
+  position: absolute; inset: 0;
+  background: var(--paper);
+  border-radius: 4px 16px 16px 4px;
+  box-shadow: 0 20px 40px rgba(0,0,0,.35), inset 12px 0 18px -12px rgba(0,0,0,.25);
+  padding: 34px 30px;
+  transform-origin: left center;
+  transition: transform .8s ease-in-out;
+  backface-visibility: hidden;
+  display: flex; flex-direction: column; gap: 12px;
+  font-size: 21px; line-height: 1.4;
+}
+.page.turned { transform: rotateY(-170deg); }
+.page.cover { background: var(--cover); color: #fff; justify-content: center; text-align: center; }
+.page h1, .page h2 { font-family: "Baloo 2", sans-serif; margin: 0; line-height: 1.05; }
+.page h1 { font-size: clamp(36px, 9vw, 54px); }
+.page h2 { font-size: 32px; color: var(--cover); }
+.page svg { width: 100%; max-height: 45%; }
+.page .num { margin-top: auto; text-align: center; font-size: 16px; opacity: .6; }
+.cover .num { color: #fff; }
+
+.controls { display: flex; align-items: center; gap: 16px; color: #fff; font-size: 20px; }
+.controls button {
+  width: 52px; height: 52px; border-radius: 50%; border: 0;
+  background: #fff; color: var(--desk); font-size: 20px; cursor: pointer;
+}
+.controls button:disabled { opacity: .4; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,0 +1,71 @@
+/* Change these colours to make the site yours */
+:root {
+  --bg: #fffdf6;
+  --text: #1b1b1b;
+  --main: #ff5a36;
+  --soft: #ffe8d6;
+  --card: #ffffff;
+}
+body.dark {
+  --bg: #131217;
+  --text: #f3f1ec;
+  --soft: #2a2630;
+  --card: #1f1c25;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: Poppins, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background .3s, color .3s;
+}
+
+nav {
+  position: sticky; top: 0;
+  display: flex; gap: 18px; align-items: center;
+  padding: 14px 6vw;
+  background: var(--bg);
+  border-bottom: 2px solid var(--soft);
+}
+nav b { margin-right: auto; font-size: 20px; color: var(--main); }
+nav a { color: var(--text); text-decoration: none; font-weight: 600; }
+nav button, .hero button {
+  border: 0; border-radius: 999px; padding: 10px 18px;
+  background: var(--main); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+
+.hero {
+  min-height: 70vh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 40px 6vw;
+  background: radial-gradient(circle at 85% 30%, var(--soft) 0 180px, transparent 181px);
+}
+.hi { font-size: 22px; margin: 0; }
+h1 { font-size: clamp(48px, 10vw, 96px); margin: 0; line-height: 1; color: var(--main); }
+.tag { font-size: 22px; min-height: 34px; }
+.cursor { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero button { align-self: flex-start; }
+.fact { font-size: 18px; min-height: 28px; }
+
+section { padding: 60px 6vw; }
+h2 { font-size: 34px; margin: 0 0 18px; }
+#about p, #dream p { font-size: 19px; max-width: 60ch; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.card {
+  background: var(--card); border: 2px solid var(--soft); border-radius: 18px;
+  padding: 22px; font-size: 20px; font-weight: 600;
+  transition: transform .2s;
+}
+.card:hover { transform: translateY(-6px) rotate(-1deg); }
+.card svg { width: 44px; height: 44px; display: block; margin-bottom: 10px; }
+
+#dream { background: var(--main); color: #fff; }
+footer { padding: 24px 6vw; font-size: 14px; opacity: .7; }
+
+@media (max-width: 560px) { nav a { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
