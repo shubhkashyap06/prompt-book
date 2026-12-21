@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Space journey portfolio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;700;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The 3D scene is drawn on this canvas -->
+  <canvas id="scene"></canvas>
+
+  <div class="hud">
+    <h1 id="name">Your name</h1>
+    <p>Scroll to fly through my universe ↓</p>
+  </div>
+
+  <div class="info" id="info"><h2 id="infoTitle"></h2><p id="infoText"></p></div>
+
+  <!-- This tall box makes the page scrollable. Scrolling moves the camera. -->
+  <div class="track"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
