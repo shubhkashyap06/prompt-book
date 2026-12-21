@@ -1,7 +1,7 @@
 // ✏️ STEP 1: Put your own details here, then refresh.
 /* ME-START */
 const ME = {
-  name: "Aarav",
+  name: "Shubh",
   cls: "10",
   hobbies: ["Cricket", "Sketching", "Coding"],
   dream: "game designer",
