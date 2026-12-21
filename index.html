@@ -40,8 +40,20 @@
       <button class="copybig" id="ocopy">Copy prompt</button>
       <div class="remix" id="oremix"></div>
     </div>
-    <div class="right" id="otext"></div>
+    <div class="right" id="right">
+      <div class="pagebar"><span class="tabname" id="tabname">The prompt</span><button class="turn" id="turn" hidden>See the output →</button></div>
+      <div class="pg" id="otext"></div>
+      <div class="pg outpage" id="outpage" hidden>
+        <iframe id="oframe" title="Example output of this prompt"></iframe>
+        <div class="outbar"><span>An example built from this prompt, with Shubh's sample details.</span><button id="ofull">Full screen</button></div>
+      </div>
+    </div>
   </div>
+</div>
+
+<div class="full" id="full" aria-hidden="true">
+  <div class="fullbar"><span id="fullname"></span><button id="fullclose">Close</button></div>
+  <iframe id="fullframe" title="Example output, full screen"></iframe>
 </div>
 
 <script src="prompts.js"></script>

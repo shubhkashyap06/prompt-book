@@ -40,6 +40,7 @@ function palette(x) {
 ALL.forEach((x, i) => { x.n = i + 1; x.pal = palette(x); });
 
 // ---------- shelves ----------
+document.querySelector(".chips").insertAdjacentHTML("afterend", '<p class="legend"><i></i>A gold bookmark means the book has an example output you can try.</p>');
 let pick = "All";
 $("chips").innerHTML = [["All", "All"]].concat(SHELVES).map(([k, label]) => {
   const n = k === "All" ? ALL.length : ALL.filter((x) => x.c === k).length;
@@ -56,7 +57,7 @@ function bookHTML(x) {
         <span class="face topp"></span>
         <span class="face spine"><span>${esc(x.t)}</span></span>
         <span class="face cover">
-          <span class="orb"></span><span class="orb2"></span>
+          ${x.out ? '<span class="ribbon" title="Has an example output"></span>' : ""}<span class="orb"></span><span class="orb2"></span>
           <span class="no">Nº ${String(x.n).padStart(2, "0")}</span>
           <span class="band">${esc(x.c === "Pro briefs" ? "Pro brief" : x.c)}</span>
           <h3>${esc(x.t)}</h3>
@@ -118,10 +119,32 @@ function openBook(i) {
     }).join("");
     $("oremix").innerHTML = `<h4>Then remix it</h4>` + cur.r.map((r, j) => `<button data-r="${j}"><span>${esc(r)}</span><b>Copy</b></button>`).join("");
   }
+  showPage("prompt");
+  $("turn").hidden = !cur.out;
   $("open").classList.add("on"); $("open").setAttribute("aria-hidden", "false");
-  document.body.style.overflow = "hidden"; $("otext").scrollTop = 0; $("ocopy").focus();
+  document.body.style.overflow = "hidden"; $("ocopy").focus();
 }
+function showPage(which, animate) {
+  const out = which === "output";
+  $("otext").hidden = out; $("outpage").hidden = !out;
+  $("tabname").textContent = out ? "The output" : (cur.raw ? "The brief" : "The prompt");
+  $("turn").textContent = out ? "← Back to the prompt" : "See the output →";
+  $("turn").classList.toggle("isback", out);
+  if (out && $("oframe").getAttribute("src") !== cur.out) $("oframe").setAttribute("src", cur.out);
+  if (!out) $("oframe").setAttribute("src", "about:blank");
+  const pg = out ? $("outpage") : $("otext");
+  if (animate) { pg.classList.remove("turnin"); void pg.offsetWidth; pg.classList.add("turnin"); }
+  $("right").scrollTop = 0;
+}
+$("turn").addEventListener("click", () => showPage($("outpage").hidden ? "output" : "prompt", true));
+$("ofull").addEventListener("click", () => {
+  $("fullframe").setAttribute("src", cur.out); $("fullname").textContent = cur.t;
+  $("full").classList.add("on"); $("full").setAttribute("aria-hidden", "false"); $("fullclose").focus();
+});
+function closeFull() { $("full").classList.remove("on"); $("full").setAttribute("aria-hidden", "true"); $("fullframe").setAttribute("src", "about:blank"); $("ofull").focus(); }
+$("fullclose").addEventListener("click", closeFull);
 function closeBook() {
+  $("oframe").setAttribute("src", "about:blank");
   $("open").classList.remove("on"); $("open").setAttribute("aria-hidden", "true");
   document.body.style.overflow = ""; if (lastFocus) lastFocus.focus();
 }
@@ -131,7 +154,11 @@ $("library").addEventListener("click", (e) => {
 });
 $("oclose").addEventListener("click", closeBook);
 $("open").addEventListener("click", (e) => { if (e.target === $("open")) closeBook(); });
-addEventListener("keydown", (e) => { if (e.key === "Escape" && $("open").classList.contains("on")) closeBook(); });
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if ($("full").classList.contains("on")) closeFull();
+  else if ($("open").classList.contains("on")) closeBook();
+});
 $("ocopy").addEventListener("click", () => copy(textOf(cur), $("ocopy")));
 $("oremix").addEventListener("click", (e) => {
   const b = e.target.closest("[data-r]"); if (!b) return;

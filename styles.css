@@ -180,4 +180,23 @@ button { cursor: pointer; }
 footer { max-width: 1340px; margin: 30px auto 0; padding: 22px var(--pad) 40px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--cream2); font-size: 15px; border-top: 1px solid rgba(243,235,221,.14); }
 footer a { color: var(--brass); }
 
+/* ---------- prompt page / output page ---------- */
+.pagebar { position: sticky; top: calc(-1 * clamp(22px, 3.4vw, 46px)); z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: calc(-1 * clamp(22px, 3.4vw, 46px)) calc(-1 * clamp(22px, 3.4vw, 46px)) 18px; padding: 14px clamp(22px, 3.4vw, 46px); padding-right: 70px; background: var(--paper); border-bottom: 1px solid rgba(0,0,0,.08); }
+.tabname { font: 600 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #8a5c2c; }
+.turn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); font-size: 15px; font-weight: 700; }
+.turn.isback { background: transparent; color: var(--ink); }
+.motion .pg.turnin { animation: pageturn .55s cubic-bezier(.2,.8,.2,1); transform-origin: left center; }
+@keyframes pageturn { from { transform: perspective(1200px) rotateY(-75deg); opacity: .2; } }
+.outpage iframe { display: block; width: 100%; height: min(62vh, 640px); border: 1px solid rgba(0,0,0,.15); border-radius: 8px; background: #fff; }
+.outbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; font-size: 14px; color: #6b6255; }
+.outbar button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; font-weight: 700; color: var(--ink); }
+.ribbon { position: absolute; top: -2px; right: 12px; width: 22px; height: 40px; background: var(--brass); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); z-index: 1; }
+.full { position: fixed; inset: 0; z-index: 80; display: none; flex-direction: column; background: var(--wall); }
+.full.on { display: flex; }
+.fullbar { display: flex; justify-content: space-between; align-items: center; height: 60px; padding: 0 var(--pad); color: var(--cream); font-family: var(--serif); font-size: 20px; }
+.fullbar button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1.5px solid var(--cream); background: transparent; color: var(--cream); font: 700 15px var(--sans); }
+.full iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.legend { display: flex; align-items: center; gap: 8px; color: var(--cream2); font-size: 14px; margin-top: 14px; }
+.legend i { width: 12px; height: 22px; background: var(--brass); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
