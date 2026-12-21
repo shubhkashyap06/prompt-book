@@ -5,8 +5,9 @@ Detailed, designer-grade AI prompts and portfolio starter kits for Class 9–12 
 Copy a prompt, paste it into an AI tool (Gemini Canvas, ChatGPT or any AI coding tool) and build a portfolio, a game, a 3D scene or a study tool that looks designed, not generated.
 
 ## What's inside
-- `index.html` – the site (plain HTML, CSS and JavaScript, no build step)
+- `index.html`, `styles.css`, `app.js` – the site: every prompt is a 3D book on a shelf. Open a book to read the prompt, or copy it in one click (plain HTML, CSS and JavaScript, no build step)
 - `prompts.js` – the prompt library. Every prompt has the same parts: role, goal, features, design, technical rules and checks
+- `pro-briefs.js` – long, exact design briefs, shown on the "Pro design briefs" shelf
 - `kits/` – five portfolio starter kits, each with `index.html`, `style.css` and `script.js`
 
 ## Run it locally
