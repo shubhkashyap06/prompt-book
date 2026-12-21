@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shubh@portfolio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+  :root { --bg:#0C1015; --tx:#7CFC9A; --hi:#FFD866; --err:#FF6B6B; --frame:#1E242C; }
+  body.amber { --tx:#FFB454; --hi:#FFE3A3; }
+  body.paper { --bg:#F4F1E8; --tx:#1F2A1F; --hi:#B5481F; --err:#B42318; --frame:#D8D2C2; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #05070A; font: 15px/1.6 'JetBrains Mono', ui-monospace, monospace; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  body.paper { background: #E7E1D2; }
+  .win { width: min(900px, 100%); height: min(620px, calc(100vh - 36px)); background: var(--bg); border: 1px solid var(--frame); border-radius: 12px; display: flex; flex-direction: column; box-shadow: 0 0 0 1px rgba(255,255,255,.03), 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(124,252,154,.06); overflow: hidden; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--frame); color: #8B96A3; font-size: 13px; }
+  .bar i { width: 12px; height: 12px; border-radius: 50%; background: #FF5F57; } .bar i:nth-child(2) { background: #FEBC2E; } .bar i:nth-child(3) { background: #28C840; }
+  .bar span { margin-left: 10px; }
+  .out { flex: 1; overflow: auto; padding: 16px 18px; color: var(--tx); text-shadow: 0 0 6px color-mix(in srgb, var(--tx) 35%, transparent); white-space: pre-wrap; }
+  .line { min-height: 1.6em; }
+  .hi { color: var(--hi); } .err { color: var(--err); } .dim { opacity: .65; }
+  .in { display: flex; gap: 10px; align-items: center; }
+  .in input { flex: 1; background: transparent; border: 0; outline: none; color: var(--tx); font: inherit; caret-color: transparent; }
+  .cursor { display: inline-block; width: .6em; height: 1.1em; background: var(--tx); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--frame); }
+  .chips button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--tx) 40%, transparent); background: transparent; color: var(--tx); font: inherit; font-size: 13px; cursor: pointer; }
+  .chips button:hover { background: color-mix(in srgb, var(--tx) 12%, transparent); }
+  @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+</style>
+</head>
+<body>
+<div class="win" role="application" aria-label="Terminal portfolio">
+  <div class="bar"><i></i><i></i><i></i><span>shubh@portfolio: ~</span></div>
+  <div class="out" id="out" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+</div>
+<script>
+(() => {
+  const ME = { name: "Shubh", cls: "10", hobbies: ["Cricket", "Sketching", "Coding"], dream: "game designer" };
+  const out = document.getElementById("out");
+  const host = `${ME.name.toLowerCase()}@portfolio:~$`;
+  const history = []; let hi = 0, ready = false, input;
+
+  const C = {
+    help: () => ["Available commands:", ...Object.keys(C).map(k => `  <span class="hi">${k.padEnd(9)}</span>${DESC[k]}`)],
+    about: () => [`Hi, I'm <span class="hi">${ME.name}</span>.`, `Class ${ME.cls} student. I like building things that people can click on.`],
+    hobbies: () => ME.hobbies.map((h, i) => `  ${i + 1}. <span class="hi">${h}</span> — ${["weekend matches with my friends", "pencil portraits and comic doodles", "small games and websites like this one"][i]}`),
+    dream: () => [`Goal: become a <span class="hi">${ME.dream}</span>.`, "Step 1: learn to code. Step 2: make 100 tiny games. Step 3: one of them is great."],
+    projects: () => ["  <span class=\"hi\">samosa-catch</span>   a canvas arcade game", "  <span class=\"hi\">focus-plant</span>    a study timer where a plant grows", "  <span class=\"hi\">this-site</span>      you are here"],
+    theme: () => { const t = ["", "amber", "paper"]; const now = t.indexOf(document.body.className); document.body.className = t[(now + 1) % 3]; return [`theme: ${document.body.className || "green"}`]; },
+    clear: () => { out.innerHTML = ""; return []; }
+  };
+  const DESC = { help: "list commands", about: "who I am", hobbies: "what I love", dream: "where I'm going", projects: "things I built", theme: "switch colours", clear: "clear the screen" };
+
+  const print = (html, cls = "") => { const d = document.createElement("div"); d.className = "line " + cls; d.innerHTML = html; out.appendChild(d); out.scrollTop = out.scrollHeight; };
+  function prompt() {
+    const row = document.createElement("div"); row.className = "in";
+    row.innerHTML = `<span class="hi">${host}</span><label style="position:absolute;left:-9999px" for="cmd">Command</label><input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="off"><span class="cursor"></span>`;
+    out.appendChild(row); input = row.querySelector("input"); input.focus({ preventScroll: true }); out.scrollTop = out.scrollHeight;
+    input.addEventListener("keydown", key);
+  }
+  function run(raw) {
+    const cmd = raw.trim().toLowerCase();
+    const row = input.parentElement; row.innerHTML = `<span class="hi">${host}</span> ${raw.replace(/</g, "&lt;")}`;
+    if (cmd) { history.push(cmd); hi = history.length; }
+    if (!cmd) {} else if (C[cmd]) C[cmd]().forEach(l => print(l)); else print(`${cmd}: command not found. Type <span class="hi">help</span>`, "err");
+    prompt();
+  }
+  function key(e) {
+    if (e.key === "Enter") run(input.value);
+    else if (e.key === "ArrowUp") { if (hi > 0) input.value = history[--hi]; e.preventDefault(); }
+    else if (e.key === "ArrowDown") { input.value = hi < history.length - 1 ? history[++hi] : (hi = history.length, ""); e.preventDefault(); }
+    else if (e.key === "Tab") { e.preventDefault(); const m = Object.keys(C).filter(k => k.startsWith(input.value.trim())); if (m.length === 1) input.value = m[0]; }
+  }
+  document.getElementById("chips").innerHTML = ["help", "about", "hobbies", "dream", "projects", "theme", "clear"].map(c => `<button data-c="${c}">${c}</button>`).join("");
+  document.getElementById("chips").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b && ready) { input.value = b.dataset.c; run(b.dataset.c); } });
+  document.querySelector(".win").addEventListener("click", () => input && input.focus({ preventScroll: true }));
+
+  const boot = [`Booting ${ME.name}.os ...`, "Loading hobbies ......... done", "Loading big dreams ...... done", `Ready. Type <span class="hi">help</span> or tap a button below.`];
+  const fast = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0;
+  (function next() {
+    if (i < boot.length) { print(boot[i++], i < boot.length ? "dim" : ""); setTimeout(next, fast ? 0 : 380); }
+    else { print(""); ready = true; prompt(); }
+  })();
+})();
+</script>
+</body>
+</html>
