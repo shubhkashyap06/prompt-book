@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noir &amp; Co — Fudge House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Libre+Caslon+Text:ital@0;1&family=Pinyon+Script&family=Playfair+Display&display=swap">
+<style>
+  :root { --cream:#EFDFCD; --panel:#75272F; --cocoa:#3A1D11; --berry:#4D181F; --ink:#24160F; --milk:#F7F2EA; --tan:#AB7F56; --gold:#B78D63; --green:#2F412E;
+    --u: 1px; --kt: 1px; --s: 1px; --y0: 60vh; --t3: 60vh; --t4: 60vh; --gs: 80px; --navh: 98px; }
+  * { box-sizing: border-box; }
+  html { background: var(--cream); }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; font-weight: 450; -webkit-font-smoothing: antialiased; color: var(--ink); }
+  a { color: inherit; text-decoration: none; }
+  .spacer { width: 1px; }
+  .stage { position: fixed; inset: 0; overflow: hidden; }
+  .bgs > div, .fg > section { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+  #b1 { background: var(--cream); } #b2 { background: var(--cream); } #b3 { background: var(--cocoa); } #b4 { background: var(--berry); }
+  #b2 .panel { position: absolute; left: 50%; right: 0; top: 0; bottom: 0; background: var(--panel); }
+  #gl, #fb { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  .fg { position: absolute; inset: 0; z-index: 3; pointer-events: none; clip-path: inset(max(56px, calc(84 * var(--u))) 0 0 0); }
+  .fg a, .fg button { pointer-events: auto; }
+  .cy { position: absolute; top: calc(50% + (var(--y) - 450) * var(--u)); }
+  .serif { font-family: 'Libre Caslon Text', Georgia, serif; font-weight: 400; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; white-space: nowrap; border: 0; font: inherit; cursor: pointer; }
+
+  /* nav */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 6; height: max(56px, calc(98 * var(--u))); display: flex; align-items: center; padding: 0 calc(60 * var(--u)) 0 calc(74 * var(--u)); }
+  .brand { display: flex; align-items: baseline; gap: calc(18 * var(--u)); color: var(--ink); transition: color .35s ease; }
+  .brand b { font: 400 max(17px, calc(33 * var(--u))) 'Libre Caslon Text', serif; letter-spacing: .01em; }
+  .brand i { font: italic 400 max(14px, calc(28 * var(--u))) 'Libre Caslon Text', serif; } .brand i::before { content: "— "; font-style: normal; }
+  .right { margin-left: auto; display: flex; align-items: center; gap: calc(38 * var(--u)); color: var(--ink); transition: color .35s ease; font-size: max(12px, calc(22 * var(--u))); }
+  .right .login { min-height: 28px; display: inline-flex; align-items: center; }
+  .right .signup { height: max(32px, calc(58 * var(--u))); padding: 0 calc(36 * var(--u)); border: 1.5px solid currentColor; border-radius: 999px; display: inline-flex; align-items: center; }
+  .right .menu { width: max(32px, calc(58 * var(--u))); height: max(32px, calc(58 * var(--u))); border: 1.5px solid currentColor; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .right .menu svg { width: 42%; height: 42%; }
+  .light { color: var(--milk) !important; }
+  .mnav { position: fixed; z-index: 7; top: calc(96 * var(--u) + 6px); right: calc(60 * var(--u)); background: var(--milk); border-radius: 18px; padding: 12px 22px; box-shadow: 0 12px 30px rgba(36,22,15,.2); display: none; min-width: 170px; }
+  .mnav.open { display: block; } .mnav a { display: block; font-weight: 500; font-size: 16px; padding: 9px 0; }
+  .dashes { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(36 * var(--u)); display: flex; gap: calc(13 * var(--u)); }
+  .dashes i { width: max(18px, calc(30 * var(--u))); height: max(3px, calc(5 * var(--u))); border-radius: 3px; background: #BB9C7C; transition: background-color .3s; }
+  .dashes i.on { background: #2D140A; } .dashes.lt i { background: #A98D72; } .dashes.lt i.on { background: #F8EEDC; }
+  .chat { position: fixed; z-index: 5; right: calc(31 * var(--u)); bottom: calc(31 * var(--u)); width: max(40px, calc(68 * var(--u))); height: max(40px, calc(68 * var(--u))); border-radius: 50%; background: #A3774F; display: grid; place-items: center; border: 0; cursor: pointer; }
+  .chat svg { width: 44%; height: 44%; }
+
+  /* S1 */
+  .giant { position: absolute; left: calc(50% - 568 * var(--u)); top: calc(50% + 196 * var(--u)); font: 400 calc(258 * var(--u))/1 'Playfair Display', serif; letter-spacing: .148em; color: var(--gold); white-space: nowrap; }
+  .baked { left: calc(75 * var(--u)); --y: 233; font: italic 400 calc(40 * var(--u)) 'Libre Caslon Text', serif; letter-spacing: -.01em; }
+  .h1 { left: calc(71 * var(--u)); --y: 283; margin: 0; font: 400 calc(91 * var(--u))/.94 'Libre Caslon Text', serif; letter-spacing: -.022em; color: var(--ink); }
+  .h1 span { display: block; }
+  .order { left: calc(74 * var(--u)); --y: 497; height: max(30px, calc(66 * var(--u))); padding: 0 calc(44 * var(--u)); font-size: max(13px, calc(25 * var(--u))); background: var(--tan); color: var(--milk); }
+
+  /* S2 */
+  .script { font: 400 calc(196 * var(--u))/1 'Pinyon Script', cursive; color: var(--gold); }
+  .word { font: 400 calc(78 * var(--u))/1 'Libre Caslon Text', serif; letter-spacing: -.02em; white-space: nowrap; }
+  .s2l { color: var(--ink); } .s2r { color: var(--milk); }
+  .lbl { font-size: max(11px, calc(24 * var(--u))); transform: translateX(-50%); white-space: nowrap; }
+  .p2 { height: max(28px, calc(56 * var(--u))); padding: 0 calc(32 * var(--u)); font-size: max(11px, calc(21 * var(--u))); background: var(--tan); color: var(--milk); transform: translateX(-50%); }
+  .tog { display: flex; height: max(28px, calc(58 * var(--u))); border: 1.5px solid currentColor; border-radius: 999px; overflow: hidden; transform: translateX(-50%); }
+  .tog button { width: max(58px, calc(120 * var(--u))); border: 0; background: none; color: inherit; font: inherit; font-size: max(11px, calc(21 * var(--u))); cursor: pointer; }
+  .s2l .tog .act { background: #B0845B; color: var(--milk); } .s2r .tog .act { background: #F5E9D9; color: var(--ink); }
+  .ch { display: inline-block; }
+
+  /* S3 / S4 tags */
+  svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  svg.lines line { stroke: rgba(255,248,238,.85); stroke-width: 1.4; } svg.lines circle { fill: #FFF8EE; }
+  .tag { position: absolute; left: calc(50% + (var(--x) - 720) * var(--kt)); top: clamp(calc(var(--navh) + 6px + 36 * var(--kt)), calc(50% + (var(--y) - 450) * var(--kt)), calc(100% - 70px - 36 * var(--kt))); transform: translate(-50%, -50%);
+    height: max(30px, calc(66 * var(--kt))); padding: 0 calc(36 * var(--kt)); font-size: max(12px, calc(29 * var(--kt))); color: var(--milk); background: rgba(232,196,160,.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255,236,214,.08); }
+  #c4 .tag.frost { background: rgba(242,200,200,.2); }
+  .build { background: linear-gradient(90deg, #2F412E 70%, rgba(47,65,46,.75)); backdrop-filter: none; height: max(36px, calc(72 * var(--kt))); padding: 0 calc(6 * var(--kt)) 0 calc(34 * var(--kt)); gap: calc(26 * var(--kt)); }
+  .build em { font-style: normal; } .build span { width: max(26px, calc(62 * var(--kt))); height: max(26px, calc(62 * var(--kt))); border-radius: 50%; background: var(--milk); display: grid; place-items: center; } .build svg { width: 45%; height: 45%; }
+  .menu2 { background: #F4E7D6; color: var(--ink); backdrop-filter: none; height: max(36px, calc(70 * var(--kt))); gap: calc(20 * var(--kt)); } .menu2 svg { width: calc(22 * var(--kt)); height: calc(22 * var(--kt)); min-width: 12px; min-height: 12px; }
+
+  /* load reveal */
+  .js .rv { opacity: 0; translate: 0 22px; }
+  .js.ready .rv { animation: rv 1s cubic-bezier(.16,1,.3,1) forwards; animation-delay: calc(var(--i) * .08s + .1s); }
+  @keyframes rv { to { opacity: 1; translate: 0 0; } }
+  .note { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; }
+
+  /* mobile tier */
+  html.m .nav { height: 64px; padding: 0 16px; } html.m .brand b { font-size: 18px; } html.m .brand i { font-size: 15px; } html.m .right .login { display: none; }
+  html.m .right { gap: 12px; font-size: 14px; } html.m .right .signup { height: 36px; padding: 0 16px; font-size: 14px; } html.m .right .menu { width: 36px; height: 36px; }
+  html.m .mnav { top: 70px; right: 16px; }
+  html.m .fg { clip-path: inset(60px 0 0 0); }
+  html.m .cy { top: calc(var(--y0) + var(--my) * var(--s)); }
+  html.m .giant { left: 50%; transform: translateX(-50%); top: auto; bottom: calc(.12 * var(--gs)); font-size: var(--gs); letter-spacing: .06em; }
+  html.m .baked { left: 24px; --my: 0; font-size: calc(24 * var(--s)); } html.m .h1 { left: 22px; --my: 34; font-size: calc(52 * var(--s)); }
+  html.m .order { left: 24px; --my: 150; height: calc(46 * var(--s)); padding: 0 calc(28 * var(--s)); font-size: max(12px, calc(16 * var(--s))); }
+  html.m .script { font-size: calc(86 * var(--s)); } html.m .word { font-size: calc(34 * var(--s)); }
+  html.m .lbl { font-size: max(11px, calc(14 * var(--s))); --my: 112; } html.m .p2 { --my: 146; height: max(28px, calc(38 * var(--s))); padding: 0 calc(16 * var(--s)); font-size: max(11px, calc(13 * var(--s))); }
+  html.m .tog { --my: 200; height: max(28px, calc(36 * var(--s))); } html.m .tog button { width: max(64px, calc(80 * var(--s))); font-size: max(11px, calc(13 * var(--s))); }
+  html.m .tag { top: calc(var(--tb) + var(--row) * var(--s)); left: var(--col); transform: translateX(-50%); height: max(30px, calc(40 * var(--s))); padding: 0 calc(18 * var(--s)); font-size: max(12px, calc(15 * var(--s))); backdrop-filter: none; }
+  html.m #c3 .tag { --tb: var(--t3); background: #5B3A2B; } html.m #c4 .tag { --tb: var(--t4); } html.m #c4 .tag.frost { background: #6E3A3F; }
+  html.m .build { height: calc(44 * var(--s)); background: linear-gradient(90deg, #2F412E 70%, rgba(47,65,46,.75)); } html.m .build span { width: calc(36 * var(--s)); height: calc(36 * var(--s)); } html.m .menu2 { height: calc(44 * var(--s)); background: #F4E7D6; } html.m .menu2 svg { width: calc(14 * var(--s)); height: calc(14 * var(--s)); }
+  html.m .dashes { bottom: 18px; gap: 8px; } html.m .dashes i { width: 20px; height: 3px; } html.m .chat { right: 14px; bottom: 14px; width: 44px; height: 44px; }
+  @media (max-width: 440px) { html.m .brand i { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .js .rv { opacity: 1; translate: 0 0; animation: none !important; } .brand, .right, .dashes i { transition: none; } }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add("js");</script>
+<div class="spacer" id="spacer"></div>
+<div class="stage" id="stage">
+  <div class="bgs">
+    <div id="b1"><div class="giant" aria-hidden="true">FUDGE.</div></div>
+    <div id="b2"><div class="panel"></div></div>
+    <div id="b3"></div>
+    <div id="b4"></div>
+  </div>
+  <canvas id="gl"></canvas>
+  <canvas id="fb" hidden></canvas>
+  <div class="fg">
+    <section class="layer" id="c1">
+      <p class="cy baked rv serif" style="--i:0;margin:0">Baked Daily</p>
+      <h1 class="cy h1"><span class="rv" style="--i:1">Midnight</span><span class="rv" style="--i:2">Fudge</span></h1>
+      <a href="#" class="cy pill order rv" style="--i:3">Order Now</a>
+    </section>
+    <section class="layer" id="c2">
+      <div class="s2l"><h2 class="sr">Vanilla Bean</h2>
+        <span class="cy script fade" aria-hidden="true" style="left:calc(62 * var(--u));--y:196;--my:-6">V</span>
+        <span class="cy word type" aria-hidden="true" style="left:calc(178 * var(--u));--y:262;--my:22" data-side="l">anilla</span>
+        <span class="cy word type" aria-hidden="true" style="left:calc(178 * var(--u));--y:340;--my:56" data-side="l">Bean</span>
+        <span class="cy lbl fade" style="left:calc(196 * var(--u));--y:451">Real Vanilla</span>
+        <button class="cy pill p2 fade" style="left:calc(196 * var(--u));--y:505">Choose Flavor</button>
+        <div class="cy tog fade" style="left:calc(190 * var(--u));--y:596"><button>Classic</button><button class="act">Rich</button></div>
+      </div>
+      <div class="s2r"><h2 class="sr">Slow Churned</h2>
+        <span class="cy script fade" aria-hidden="true" style="left:calc(100% - 428 * var(--u));--y:182;--my:-10">S</span>
+        <span class="cy word type" aria-hidden="true" style="right:calc(122 * var(--u));--y:251;--my:22" data-side="r">low</span>
+        <span class="cy word type" aria-hidden="true" style="right:calc(72 * var(--u));--y:330;--my:56" data-side="r">Churned</span>
+        <span class="cy lbl fade" style="left:calc(100% - 196 * var(--u));--y:441">Extra Creamy</span>
+        <button class="cy pill p2 fade" style="left:calc(100% - 196 * var(--u));--y:498">Choose Style</button>
+        <div class="cy tog fade" style="left:calc(100% - 190 * var(--u));--y:594"><button class="act">Light</button><button>Indulgent</button></div>
+      </div>
+    </section>
+    <section class="layer" id="c3"><svg class="lines" aria-hidden="true"></svg></section>
+    <section class="layer" id="c4"><svg class="lines" aria-hidden="true"></svg></section>
+  </div>
+</div>
+<nav class="nav" aria-label="Main">
+  <a href="#" class="brand"><b>NOIR &amp; CO</b><i>Fudge House</i></a>
+  <div class="right"><a href="#" class="login">Log In</a><a href="#" class="signup">Sign Up</a>
+    <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
+</nav>
+<div class="mnav" id="mnav"><a href="#">Menu</a><a href="#">Bakery</a><a href="#">Gifts</a><a href="#">Visit</a><a href="#">Log In</a></div>
+<div class="dashes" id="dashes" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+<button class="chat" aria-label="Chat with us"><svg viewBox="0 0 24 24" fill="none" stroke="#F7F2EA" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+<script>
+(() => {
+  const VIDEO = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261220_190106_71a79d2e-759d-47fb-8a04-43e10ca204bb.mp4";
+  const POSTER = "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261220_164135_2869e5a5-f9b7-447d-a575-09a498f0ba5a.png&w=1920&q=85";
+  const root = document.documentElement, $ = id => document.getElementById(id), RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerpPts = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return pts[pts.length - 1][1]; };
+
+  // ---------- timeline data ----------
+  const UNITS = 127;
+  const WARP = [[0,7],[3,12],[11,14],[22,24],[24,26],[30,36],[42,41],[54,56],[58,61],[59,62],[71,95],[74,100],[83,107],[95,110],[108,126],[114,135],[127,141]];
+  const VMAP = [[7,1],[12,8],[14,20],[24,31],[26,32],[36,38],[41,51],[56,63],[61,66],[62,67],[95,75],[100,77],[107,85],[110,97],[126,110],[135,115],[141,129]];
+  const norm = (pts, end) => pts.map(([f, y]) => [f, Math.max(0, (y - end) / (1006 - end) * 900)]);
+  const E2 = norm([[26,1006],[29,982],[30,833],[31,771],[32,638],[33,568],[34,506],[35,400],[36,352],[37,308],[38,229],[39,195],[40,166],[41,113],[42,92],[43,75]], 75);
+  const E3 = norm([[63,1006],[64,910],[65,780],[66,701],[67,614],[68,443],[69,373],[70,311],[71,214],[72,173],[73,142],[74,94],[75,72],[76,58]], 58);
+  const E4 = norm([[94,1006],[95,939],[96,889],[97,819],[98,631],[99,530],[100,438],[101,291],[102,234],[103,181],[104,101],[105,67],[106,53],[107,51]], 51);
+  // Fritsch–Carlson monotone cubic through VMAP
+  const MC = (() => { const xs = VMAP.map(p => p[0]), ys = VMAP.map(p => p[1]), n = xs.length, d = [], m = new Array(n);
+    for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) { if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; } const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b; if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; } }
+    return x => { if (x <= xs[0]) return ys[0]; if (x >= xs[n - 1]) return ys[n - 1]; let i = 0; while (x > xs[i + 1]) i++; const h = xs[i + 1] - xs[i], t = (x - xs[i]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1]; }; })();
+  const SEAMS = [12, 37, 50, 74, 99, 112], REAL = [...Array(130).keys()].filter(i => !SEAMS.includes(i));
+  function clipFrame(f) { const r = MC(f); let j = 0; while (j < REAL.length - 2 && REAL[j + 1] <= r) j++; const v = j + clamp((r - REAL[j]) / (REAL[j + 1] - REAL[j])); return REAL[Math.min(REAL.length - 1, Math.round(v))]; }
+
+  // ---------- tags ----------
+  const T3 = [["Dark Cocoa",330,196,540,322,470,600,70],["Warm Pour",222,398,343,478,560,630,72],["Sea Salt",206,648,420,616,650,655,74],["Hot Fudge",1012,146,798,226,850,650,76],["Brown Butter",1228,356,1040,440,960,615,78],["Slow Drip",1203,638,1024,612,1050,575,80]];
+  const T4 = [["Fresh Raspberry",190,222,392,214,444,244,104,"frost"],["White Chocolate",1226,126,1008,168,1012,186,106,"frost"],["Build Yours",166,524,null,null,null,null,108,"build"],["See Menu",1312,716,null,null,null,null,110,"menu2"]];
+  const tags = [];
+  function makeTags(list, sec) { const svg = $(sec).querySelector("svg");
+    list.forEach(([name, x, y, dx, dy, mx, my, t, kind = "frost"], i) => {
+      const el = document.createElement(kind === "frost" ? "span" : "a"); el.className = "tag pill " + kind; if (kind !== "frost") el.href = "#";
+      el.style.setProperty("--x", x); el.style.setProperty("--y", y); el.style.setProperty("--col", (i % 2 ? 73 : 27) + "%"); el.style.setProperty("--row", Math.floor(i / 2) * 64);
+      el.innerHTML = kind === "build" ? `<em>${name}</em><span><svg viewBox="0 0 24 24" fill="none" stroke="#24160F" stroke-width="2" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span>` : kind === "menu2" ? `${name}<svg viewBox="0 0 24 24" fill="none" stroke="#24160F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>` : name;
+      $(sec).appendChild(el);
+      let line = null, dot = null; if (dx !== null) { line = document.createElementNS("http://www.w3.org/2000/svg", "line"); dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); svg.append(line, dot); }
+      tags.push({ el, line, dot, d: [dx, dy], md: [mx, my], t, len: 0 }); }); }
+  makeTags(T3, "c3"); makeTags(T4, "c4");
+
+  // split S2 words into letters
+  const letters = { l: [], r: [] };
+  document.querySelectorAll(".type").forEach(w => { const s = w.textContent; w.textContent = ""; [...s].forEach(ch => { const sp = document.createElement("span"); sp.className = "ch"; sp.textContent = ch === " " ? "\u00a0" : ch; w.appendChild(sp); letters[w.dataset.side].push(sp); }); });
+  const fades = [...document.querySelectorAll(".fade")];
+
+  // ---------- layout ----------
+  let W, H, k, mobile, VR = { x: 0, y: 0, w: 0, h: 0, vs: 1 }, dpr;
+  const cv = $("gl"), fb = $("fb");
+  function toScreen(dx, dy) { return [VR.x + (dx + 80) * 1.2 * VR.vs, VR.y + dy * 1.2 * VR.vs]; }
+  function layout() {
+    W = innerWidth; H = innerHeight; k = H / 900; mobile = W < 820 || W / H < 1.45; root.classList.toggle("m", mobile);
+    const u = Math.min(W / 1440, H / 900); root.style.setProperty("--u", u + "px");
+    if (mobile) { const vw = Math.min(W * 1.9, H * .62 * 16 / 9), vh = vw * 9 / 16; VR = { x: (W - vw) / 2, y: 0, w: vw, h: vh, vs: vw / 1920 };
+      const s = Math.min(W / 390, H / 844, 1.7), y0 = Math.max(vh * .86 + 12, H * .5);
+      root.style.setProperty("--s", s + "px"); root.style.setProperty("--y0", y0 + "px");
+      root.style.setProperty("--t3", y0 + Math.max(0, (H - 60 - y0) - 168 * s) * .55 + 20 * s + "px"); root.style.setProperty("--t4", y0 + Math.max(0, (H - 60 - y0) - 108 * s) * .55 + 20 * s + "px");
+      root.style.setProperty("--gs", Math.min(W / 5.2, H * .2) + "px"); }
+    else { const vs = Math.max(W / 1920, H / 1080), vw = 1920 * vs, vh = 1080 * vs; VR = { x: (W - vw) / 2, y: (H - vh) / 2, w: vw, h: vh, vs }; }
+    root.style.setProperty("--kt", Math.min(1.2 * VR.vs, W / 1440 * 1.04) + "px");
+    root.style.setProperty("--navh", document.querySelector(".nav").offsetHeight + "px");
+    $("spacer").style.height = H + UNITS * 20 * (H / 900) + "px";
+    dpr = Math.min(devicePixelRatio || 1, 2); [cv, fb].forEach(c => { c.width = W * dpr; c.height = H * dpr; });
+    placeLines(); lastF = -1; dirty = true;
+  }
+  // leader lines: measured in each section's own (untransformed) coordinates
+  function placeLines() { tags.forEach(tg => { if (!tg.line) return; const el = tg.el, sec = el.parentElement, tr = sec.style.transform; sec.style.transform = "none";
+      const r = el.getBoundingClientRect(); sec.style.transform = tr; let x1, y1, x2, y2;
+      if (mobile) { [x2, y2] = toScreen(...tg.md); x1 = r.left + r.width / 2; y1 = r.top; }
+      else { [x2, y2] = toScreen(...tg.d); x1 = x2 < r.left + r.width / 2 ? r.left : r.right; y1 = r.top + r.height / 2; }
+      tg.line.setAttribute("x1", x1); tg.line.setAttribute("y1", y1); tg.line.setAttribute("x2", x2); tg.line.setAttribute("y2", y2);
+      tg.dot.setAttribute("cx", x2); tg.dot.setAttribute("cy", y2); tg.dot.setAttribute("r", Math.max(2.5, 3.6 * Math.min(W / 1440, H / 900)));
+      tg.len = Math.hypot(x2 - x1, y2 - y1); tg.line.style.strokeDasharray = tg.len; }); }
+
+  // ---------- per-frame styles ----------
+  let lastF = -1;
+  function apply(f) {
+    if (f === lastF) return; lastF = f;
+    const e2 = lerpPts(E2, f), e3 = lerpPts(E3, f), e4 = lerpPts(E4, f);
+    const ty = [e2 - 900, e2 + e3 - 900, e3 + e4 - 900, e4];
+    for (let i = 0; i < 4; i++) { const t = `translate3d(0,${ty[i] * k}px,0)`; $("b" + (i + 1)).style.transform = t; $("c" + (i + 1)).style.transform = t; }
+    const fo = clamp((f - 40) / 4); fades.forEach(el => el.style.opacity = fo);
+    ["l", "r"].forEach(side => letters[side].forEach((sp, i) => { const p = clamp((f - (40 + i)) / 3); sp.style.opacity = p; sp.style.filter = p >= 1 ? "none" : `blur(${(1 - p) * 8}px)`; }));
+    tags.forEach(tg => { const p = clamp((f - tg.t) / 4); tg.el.style.opacity = p; tg.el.style.filter = p >= 1 ? "none" : `blur(${(1 - p) * 10}px)`;
+      if (tg.line) { const q = clamp((f - tg.t - 3) / 4); tg.line.style.visibility = q === 0 ? "hidden" : "visible"; tg.line.style.strokeDashoffset = (1 - q) * tg.len; tg.dot.style.opacity = q >= 1 ? 1 : 0; } });
+    const navY = 45 / k; document.querySelector(".brand").classList.toggle("light", e3 < navY); document.querySelector(".right").classList.toggle("light", e2 < navY || e3 < navY);
+    $("dashes").classList.toggle("lt", e3 < (H - 40) / k); const act = f < 36 ? 0 : f < 70 ? 1 : f < 101 ? 2 : 3; [...$("dashes").children].forEach((d, i) => d.classList.toggle("on", i === act));
+    wantClip = clipFrame(f); dirty = true;
+  }
+
+  // ---------- video engine: WebGL chroma key, scrubbed by seeking ----------
+  let gl, prog, tex, buf, haveFrame = false, posterImg = null, video = null, wantClip = 1, shownClip = -1, seeking = false, fallback = false, dirty = true;
+  function initGL() {
+    gl = cv.getContext("webgl", { premultipliedAlpha: true, alpha: true }); if (!gl) return false;
+    const vs = `attribute vec2 p; attribute vec2 t; varying vec2 v; void main(){ v=t; gl_Position=vec4(p,0.,1.); }`;
+    const fs = `precision mediump float; varying vec2 v; uniform sampler2D s; void main(){ vec3 c=texture2D(s,v).rgb; float r=c.r,g=c.g,b=c.b;
+      float d=g-max(r,b); float a=1.-smoothstep(.06,.32,d);
+      a*=1.-smoothstep(0.,.05,g-r)*smoothstep(-.06,0.,b-r);
+      float g2=min(g,min(max(r,b)*.96,(r+b)/2.+.05));
+      gl_FragColor=vec4(vec3(r,g2,b)*a,a); }`;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false; gl.useProgram(prog);
+    buf = gl.createBuffer(); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); return true;
+  }
+  let texW = 0, texH = 0;
+  function upload(src, w, h) { gl.bindTexture(gl.TEXTURE_2D, tex); try { if (w === texW && h === texH) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGB, gl.UNSIGNED_BYTE, src); else { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src); texW = w; texH = h; } return true; } catch (e) { toFallback(); return false; } }
+  function drawGL() { gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!texW) return;
+    const x0 = VR.x / W * 2 - 1, x1 = (VR.x + VR.w) / W * 2 - 1, y0 = 1 - VR.y / H * 2, y1 = 1 - (VR.y + VR.h) / H * 2;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, y0, 0, 0, x1, y0, 1, 0, x0, y1, 0, 1, x1, y1, 1, 1]), gl.DYNAMIC_DRAW);
+    const pl = gl.getAttribLocation(prog, "p"), tl = gl.getAttribLocation(prog, "t"); gl.enableVertexAttribArray(pl); gl.enableVertexAttribArray(tl);
+    gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(tl, 2, gl.FLOAT, false, 16, 8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  function startVideo() {
+    if (!initGL()) return toFallback();
+    posterImg = new Image(); posterImg.crossOrigin = "anonymous"; posterImg.onload = () => { if (!haveFrame && !fallback && upload(posterImg, posterImg.naturalWidth, posterImg.naturalHeight)) { dirty = true; } }; posterImg.src = POSTER;
+    video = document.createElement("video"); Object.assign(video, { crossOrigin: "anonymous", muted: true, playsInline: true, preload: "auto" });
+    video.addEventListener("error", toFallback); video.addEventListener("seeked", () => { seeking = false; frameReady(); });
+    video.addEventListener("loadeddata", () => { video.pause(); seekTo(wantClip); });
+    // fetch the whole clip once (it is small and CORS-open) so every frame is seekable, whatever the server's range support
+    fetch(VIDEO, { mode: "cors" }).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { video.src = URL.createObjectURL(b); video.load(); }).catch(toFallback);
+    setTimeout(() => { if (!haveFrame && !texW) toFallback(); }, 7000); // nothing arrived: CDN blocked or offline
+  }
+  function seekTo(c) { if (!video || video.readyState < 1 || seeking) return; const t = (c + .5) / 25; if (Math.abs(video.currentTime - t) < .02 && haveFrame) return; seeking = true; video._c = c; video.currentTime = t; }
+  function frameReady() { if (fallback) return; if (upload(video, video.videoWidth, video.videoHeight)) { haveFrame = true; shownClip = video._c; dirty = true; } }
+  function toFallback() { if (fallback) return; fallback = true; cv.hidden = true; fb.hidden = false; dirty = true; }
+
+  // ---------- fallback: the same dessert sequence, drawn, when the video can't load ----------
+  const fx = fb.getContext("2d"), ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, seg = (c, a, b) => ease(clamp((c - a) / (b - a)));
+  const BERRIES = [[-300, -210, -900, -500], [330, -250, 900, -600], [-360, 40, -1000, 200], [380, 20, 1000, 300], [-150, -300, -400, -900], [210, -320, 500, -900]];
+  const SHARDS = [[-240, -120, -800, -700, .6], [260, -140, 900, -700, -.5], [-60, -330, -100, -1000, .2], [120, -300, 300, -1000, -.3]];
+  function drawFallback(c) {
+    const ctx = fx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, fb.width, fb.height);
+    const s = VR.vs * dpr, z = 1.15; ctx.setTransform(s * z, 0, 0, s * z, VR.x * dpr + 936 * s, VR.y * dpr + 575 * s); // origin at the dessert centre (clip px), drawn 1.15x
+    // brownie (lifts out 20–31)
+    const lift = seg(c, 20, 31), by = 40 + (1 - lift) * 120;
+    const press = c < 38 ? -1300 * seg(c, 32, 38) : -2000, open = seg(c, 1, 8);
+    const drawPressBack = () => { ctx.save(); ctx.translate(0, press); ctx.translate(-440, 38); ctx.rotate(-open * 1.3); const g = ctx.createLinearGradient(0, -30, 0, 30); g.addColorStop(0, "#3A3330"); g.addColorStop(1, "#1B1715"); ctx.fillStyle = g; rr(0, -28, 880, 56, 20); ctx.fill(); ctx.fillStyle = "#4A413C"; for (let i = 1; i < 6; i++) ctx.fillRect(i * 146, -28, 8, 56); ctx.fillStyle = "#151210"; rr(860, -12, 240, 26, 13); ctx.fill(); ctx.restore(); };
+    const drawPressFront = () => { ctx.save(); ctx.translate(0, press); const g = ctx.createLinearGradient(0, -40, 0, 220); g.addColorStop(0, "#3A3330"); g.addColorStop(1, "#151210"); ctx.fillStyle = g; rr(-440, 60, 880, 150, 26); ctx.fill(); ctx.fillStyle = "#4A413C"; ctx.fillRect(-440, 60, 880, 12); ctx.fillStyle = "#151210"; rr(440, 110, 260, 36, 18); ctx.fill(); ctx.restore(); };
+    function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    if (c < 38) drawPressBack();
+    // steam
+    if (c > 1 && c < 26) { const fade = 1 - seg(c, 18, 26); for (let i = 0; i < 14; i++) { const t = ((c * .06 + i / 14) % 1), x = -260 + (i * 97) % 520 + Math.sin(t * 6 + i) * 30, y = 20 - t * 420, r = 30 + t * 70; ctx.fillStyle = `rgba(255,255,255,${.22 * fade * (1 - t)})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } }
+    // brownie
+    ctx.save(); ctx.translate(0, by); const bg = ctx.createLinearGradient(0, -90, 0, 90); bg.addColorStop(0, "#5A2E1C"); bg.addColorStop(1, "#2E140B"); ctx.fillStyle = bg; rr(-360, -70, 720, 160, 22); ctx.fill();
+    ctx.fillStyle = "#6E3B25"; rr(-360, -70, 720, 34, 18); ctx.fill(); ctx.strokeStyle = "rgba(255,220,190,.18)"; ctx.lineWidth = 5; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(-320 + i * 78, -60); ctx.lineTo(-290 + i * 78, -44); ctx.stroke(); } ctx.restore();
+    if (c < 38) drawPressFront();
+    // scoop + ice cream (45–66)
+    const enter = seg(c, 45, 51), leave = seg(c, 64, 66), ix = 560 * (1 - enter), iy = -150 - 700 * (1 - enter);
+    if (c >= 45) { ctx.save(); ctx.translate(ix, iy); const ig = ctx.createRadialGradient(-60, -70, 20, 0, 0, 200); ig.addColorStop(0, "#FFFDF5"); ig.addColorStop(1, "#E9DCC2"); ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(0, 0, 190, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(60,30,10,.45)"; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 40 + (i * 37) % 140; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r * .8, 3, 0, 7); ctx.fill(); } ctx.restore(); }
+    if (c >= 45 && c < 66) { ctx.save(); ctx.translate(ix, iy - 900 * leave); const sg = ctx.createLinearGradient(-200, -200, 200, 0); sg.addColorStop(0, "#E7E9EC"); sg.addColorStop(.5, "#9AA1AA"); sg.addColorStop(1, "#D5D9DE"); ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, -40, 205, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); ctx.fillRect(150, -230, 1200, 34); ctx.restore(); }
+    // hot fudge (67–83)
+    const pour = seg(c, 67, 83); if (pour > 0) { ctx.save(); ctx.translate(0, -150); ctx.fillStyle = "#2A1008";
+      if (pour < 1) { ctx.fillRect(-28, -1200, 56, 1200 * (1 - pour * .3)); }
+      ctx.beginPath(); ctx.arc(0, -20, 170 * Math.min(1, pour * 1.6), Math.PI * 1.02, Math.PI * 1.98); const drips = [[-150, 120], [-90, 190], [-20, 150], [60, 230], [130, 140]];
+      drips.forEach(([x, len]) => { const l = len * pour; ctx.moveTo(x - 22, -10); ctx.lineTo(x - 22, -10 + l); ctx.arc(x, -10 + l, 22, Math.PI, 0, true); ctx.lineTo(x + 22, -10); }); ctx.fill();
+      ctx.fillStyle = "rgba(255,210,180,.25)"; ctx.beginPath(); ctx.ellipse(-50, -120, 60, 18, -.3, 0, 7); ctx.fill(); ctx.restore(); }
+    // raspberries and shards (76–85)
+    const fly = seg(c, 76, 85); if (fly > 0) { BERRIES.forEach(([x, y, sx, sy]) => { const px = sx + (x - sx) * fly, py = sy + (y - sy) * fly; ctx.fillStyle = "#B3122E"; for (let a = 0; a < 7; a++) { ctx.beginPath(); ctx.arc(px + Math.cos(a) * 20, py + Math.sin(a) * 24, 18, 0, 7); ctx.fill(); } ctx.fillStyle = "#D8355A"; ctx.beginPath(); ctx.arc(px - 8, py - 10, 10, 0, 7); ctx.fill(); });
+      SHARDS.forEach(([x, y, sx, sy, r]) => { ctx.save(); ctx.translate(sx + (x - sx) * fly, sy + (y - sy) * fly); ctx.rotate(r + (1 - fly) * 3); ctx.fillStyle = "#FBF4E6"; ctx.beginPath(); ctx.moveTo(-70, 30); ctx.lineTo(10, -60); ctx.lineTo(80, 20); ctx.lineTo(0, 46); ctx.closePath(); ctx.fill(); ctx.restore(); }); }
+    // white chocolate shavings (97–110)
+    const drop = seg(c, 97, 110); if (drop > 0) { ctx.fillStyle = "#FFF7E8"; for (let i = 0; i < 18; i++) { const x = -150 + (i * 47) % 300, y0 = -1100 - i * 40, y1 = -330 + (i % 5) * 14; ctx.save(); ctx.translate(x, y0 + (y1 - y0) * drop); ctx.rotate(i); ctx.fillRect(-14, -4, 28, 8); ctx.restore(); } }
+  }
+
+  // ---------- scroll spring + render loop ----------
+  let pos = 0, vel = 0, last = performance.now();
+  const target = () => clamp(scrollY / (20 * H / 900), 0, UNITS);
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; const tg = target();
+    if (RM) pos = tg; else { const d = tg - pos, OM = 7, a = OM * OM * d - 2 * OM * vel; vel = clamp(vel + a * dt, -48, 48); pos += vel * dt; if (Math.abs(d) < .02 && Math.abs(vel) < .5) { pos = tg; vel = 0; } }
+    apply(lerpPts(WARP, pos));
+    if (fallback) { if (dirty) { drawFallback(wantClip); dirty = false; } }
+    else if (gl) { if (video && video.readyState >= 1 && wantClip !== shownClip && !seeking && (RM || Math.abs(wantClip - shownClip) > 0)) seekTo(wantClip); if (dirty) { drawGL(); dirty = false; } }
+    requestAnimationFrame(loop);
+  }
+  // ---------- UI ----------
+  $("menuBtn").onclick = () => { const o = $("mnav").classList.toggle("open"); $("menuBtn").setAttribute("aria-expanded", o); };
+  document.querySelectorAll(".tog").forEach(t => t.onclick = e => { const b = e.target.closest("button"); if (!b) return; t.querySelectorAll("button").forEach(x => x.classList.toggle("act", x === b)); });
+  document.querySelectorAll('a[href="#"]').forEach(a => a.addEventListener("click", e => e.preventDefault()));
+  addEventListener("resize", layout); let lastW = innerWidth; new ResizeObserver(() => { if (innerWidth !== lastW) { lastW = innerWidth; layout(); } }).observe(document.body);
+  const ready = () => root.classList.add("ready"); if (document.fonts) document.fonts.ready.then(() => { ready(); placeLines(); lastF = -1; }); setTimeout(ready, 1500);
+  layout(); startVideo(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

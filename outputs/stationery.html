@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalam. Fountain pens, turned by hand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+<style>
+  :root { --ground:#EFE9DD; --ground2:#E5DED0; --ink:#141C2B; --ink2:#4A5364; --muted:#767E8C; --blue:#2C4A8F; --hair:rgba(20,28,43,.16); --serif:'Newsreader', Georgia, serif; --mono:'Courier Prime', 'Courier New', monospace; }
+  * { box-sizing: border-box; border-radius: 0; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 12px/1.9 var(--mono); letter-spacing: .07em; }
+  a { color: inherit; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.02em; margin: 0; line-height: 1.05; }
+  em { font-style: italic; color: var(--blue); }
+  .lab { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: var(--ink2); }
+  .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--ink); background: var(--ink); color: var(--ground); font: 700 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  .btn.line { background: transparent; color: var(--ink); }
+  .btn:hover { background: var(--blue); border-color: var(--blue); color: var(--ground); }
+  .wrap { padding: 0 clamp(20px, 5vw, 72px); }
+
+  /* nav */
+  nav { position: fixed; top: 0; left: 0; right: 0; height: 58px; z-index: 20; display: flex; align-items: center; gap: 28px; padding: 0 clamp(20px, 5vw, 72px); background: rgba(239,233,221,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--hair); }
+  .mark { font: 500 19px var(--serif); letter-spacing: -.01em; text-decoration: none; margin-right: auto; } .mark b { color: var(--blue); font-weight: 500; }
+  nav .links a { text-decoration: none; text-transform: uppercase; font-size: 11px; letter-spacing: .1em; margin-left: 22px; } nav .links a:hover { color: var(--blue); }
+  nav .btn { min-height: 34px; padding: 0 14px; }
+
+  /* hero */
+  .hero { min-height: calc(100vh - 58px); margin-top: 58px; background: var(--ground2); overflow: hidden; display: flex; flex-direction: column; padding-top: clamp(36px, 8vh, 90px); position: relative; }
+  .copy { max-width: 46vw; display: grid; gap: 22px; }
+  .copy h1 { font-size: clamp(32px, 4.6vw, 68px); }
+  .copy p { margin: 0; color: var(--ink2); max-width: 46ch; }
+  .copy .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .specs { margin-top: auto; border-top: 1px solid var(--hair); display: grid; grid-template-columns: repeat(4, 1fr); padding: 14px 0 10px; gap: 10px; position: relative; z-index: 2; }
+  .specs b { display: block; font-weight: 700; color: var(--ink); }
+  .spread { display: flex; justify-content: space-between; margin: 0 -1.5vw; font: 400 clamp(90px, 23vw, 360px)/.8 var(--serif); letter-spacing: -.04em; transform: translateY(.14em); pointer-events: none; user-select: none; }
+  .spread span { display: inline-block; will-change: transform; }
+
+  /* sections */
+  section { padding: clamp(64px, 12vh, 140px) 0; border-top: 1px solid var(--hair); }
+  .two { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(28px, 6vw, 96px); align-items: start; }
+  .two h2 { font-size: clamp(28px, 3.4vw, 50px); margin-bottom: 18px; } .two .lede { color: var(--ink2); max-width: 44ch; margin: 0; }
+  .rows { border-top: 1px solid var(--ink); }
+  .r { display: grid; grid-template-columns: 120px 1fr auto; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--hair); align-items: baseline; }
+  .r .k { color: var(--blue); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; } .r .d { color: var(--ink2); } .r .v { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; white-space: nowrap; }
+  .gap { min-height: 34vh; }
+
+  /* demonstration */
+  .demo h2 { font-size: clamp(30px, 4vw, 60px); max-width: 16ch; }
+  .picker { display: flex; gap: 0; margin: 26px 0 18px; flex-wrap: wrap; }
+  .picker button { min-height: 44px; min-width: 64px; padding: 0 16px; border: 1px solid var(--ink); margin-right: -1px; background: transparent; color: var(--ink); font: 700 11px var(--mono); letter-spacing: .1em; cursor: pointer; }
+  .picker button[aria-pressed=true] { background: var(--ink); color: var(--ground); }
+  .panel { border: 1px solid var(--ink); background: #F6F2EA; padding: clamp(14px, 3vw, 34px); max-width: 880px; }
+  .panel .paper { background-image: linear-gradient(var(--hair) 1px, transparent 1px); background-size: 100% 44px; }
+  .panel svg { display: block; width: 100%; height: auto; }
+  #ink path { fill: none; stroke: var(--blue); stroke-linecap: round; stroke-linejoin: round; transition: stroke-width .35s; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--hair); margin-top: 16px; padding-top: 12px; gap: 14px; }
+  .facts b { display: block; font-weight: 700; font-size: 14px; color: var(--ink); }
+
+  /* close */
+  .close { overflow: hidden; padding-bottom: 0; }
+  .close .top { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+  .close h2 { font-size: clamp(32px, 4.4vw, 64px); max-width: 15ch; } .close p { margin: 14px 0 0; color: var(--muted); }
+  .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--hair); margin-top: 60px; padding: 12px 0; color: var(--muted); font-size: 11px; }
+  .close .spread { transform: translateY(.18em); margin-top: 10px; }
+
+  /* travelling product */
+  .pen { position: fixed; left: 0; top: 0; width: clamp(260px, 34vw, 520px); z-index: 10; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 22px 18px rgba(20,28,43,.28)); }
+  .pen svg { display: block; width: 100%; height: auto; }
+
+  /* reveals: only when motion is allowed (html.anim is added by script) */
+  .anim .rv { opacity: 0; transform: translateY(18px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+  .anim .rv.in { opacity: 1; transform: none; }
+  .anim .spread.load span { transform: translateY(40%); opacity: 0; }
+  .anim .spread span { transition: opacity .8s ease; }
+
+  @media (max-width: 860px) {
+    nav .links { display: none; }
+    .copy { max-width: none; } .two { grid-template-columns: 1fr; } .gap { min-height: 0; }
+    .specs { grid-template-columns: 1fr 1fr; } .r { grid-template-columns: 90px 1fr auto; gap: 10px; } .facts { grid-template-columns: 1fr; }
+    .pen { width: 62vw; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pen { display: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="mark" href="#top">Kalam<b>.</b></a>
+  <div class="links"><a href="#why">Why</a><a href="#write">Write</a><a href="#material">Material</a><a href="#sizes">Sizes</a></div>
+  <a class="btn" href="#order">Order</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap copy">
+    <span class="lab rv">No. 01 · Fountain pen · Turned by hand</span>
+    <h1 class="rv">A pen that writes the way <em>you think</em>, not the way you type.</h1>
+    <p class="rv">One ebonite barrel, one steel nib, ground to five widths. Each pen is turned, fitted and ink-tested in the workshop before it ships.</p>
+    <div class="row rv"><a class="btn" href="#write">See it write</a><a class="btn line" href="#sizes">Measurements</a></div>
+  </div>
+  <div class="wrap specs">
+    <div><span class="lab">Length, capped</span><b>138 mm</b></div>
+    <div><span class="lab">Weight</span><b>21 g</b></div>
+    <div><span class="lab">Nib grades</span><b>5, EF to Stub</b></div>
+    <div><span class="lab">Ink capacity</span><b>0.6 ml</b></div>
+  </div>
+  <div class="spread load" id="spread1" aria-hidden="true">K a l a m</div>
+</header>
+
+<section id="why"><div class="wrap two">
+  <div><h2 class="rv">Why a pen, <em>in a typed world</em>?</h2><p class="lede rv">Handwriting slows you down just enough to decide what you mean. We make one pen, and we make it carefully, so it stays on your desk for years.</p><div class="gap"></div></div>
+  <div class="rows rv">
+    <div class="r"><span class="k">Balance</span><span class="d">Weighted toward the nib, so it rests in the hand without gripping.</span><span class="v">21 g</span></div>
+    <div class="r"><span class="k">Flow</span><span class="d">Every nib is tuned and written with before it leaves the bench.</span><span class="v">Ink-tested</span></div>
+    <div class="r"><span class="k">Refill</span><span class="d">Bottled ink through a piston converter. No cartridges to throw away.</span><span class="v">0.6 ml</span></div>
+    <div class="r"><span class="k">Repair</span><span class="d">Nibs unscrew and swap. A worn nib is a part, not the end of the pen.</span><span class="v">Swappable</span></div>
+  </div>
+</div></section>
+
+<section class="demo" id="write"><div class="wrap">
+  <span class="lab rv">The demonstration</span>
+  <h2 class="rv">Choose a nib. <em>Watch it write.</em></h2>
+  <div class="picker rv" id="picker" role="group" aria-label="Nib grade"></div>
+  <div class="panel rv"><div class="paper">
+    <svg viewBox="0 0 640 220" id="ink" role="img" aria-label="Handwritten word drawn by the selected nib">
+      <path id="word" d="M40 150 C60 120 80 60 70 40 C60 25 45 60 50 100 C55 140 60 160 65 150 C70 120 95 105 100 130 C103 145 105 155 115 150 C140 140 155 120 140 115 C125 112 120 140 135 150 C150 158 170 150 180 140 C200 110 215 60 205 45 C195 35 180 70 185 110 C188 140 195 155 210 148 C235 110 250 60 240 45 C230 35 215 70 220 110 C223 140 230 155 245 148 C265 140 275 115 262 112 C248 110 245 145 262 150 C275 153 285 130 272 118 C285 125 300 128 315 120"/>
+      <path id="flourish" d="M315 120 C330 112 336 100 330 96 M60 186 C200 172 360 190 560 168"/>
+    </svg></div>
+    <div class="facts" id="facts"></div>
+  </div>
+</div></section>
+
+<section id="material"><div class="wrap two">
+  <div><h2 class="rv">What it is <em>made of</em>.</h2><p class="lede rv">Four materials, chosen because they age well, and nothing that needs to be thrown away to keep writing.</p></div>
+  <div class="rows rv">
+    <div class="r"><span class="k">Barrel</span><span class="d">Ebonite rod, turned on a lathe and hand polished in three stages.</span><span class="v">Ebonite</span></div>
+    <div class="r"><span class="k">Nib</span><span class="d">Stainless steel, ground to five line widths from 0.38 to 1.1 mm.</span><span class="v">Steel</span></div>
+    <div class="r"><span class="k">Ring</span><span class="d">A single cap band that darkens slowly with use.</span><span class="v">Brass</span></div>
+    <div class="r"><span class="k">Filler</span><span class="d">Piston converter for bottled ink of any colour.</span><span class="v">0.6 ml</span></div>
+  </div>
+</div></section>
+
+<section id="sizes"><div class="wrap">
+  <h2 class="rv" style="font-size:clamp(28px,3.4vw,50px);margin-bottom:24px">Measurements</h2>
+  <div class="rows rv">
+    <div class="r"><span class="k">Capped</span><span class="d">Length with the cap closed</span><span class="v">138 mm</span></div>
+    <div class="r"><span class="k">Posted</span><span class="d">Length with the cap on the back</span><span class="v">162 mm</span></div>
+    <div class="r"><span class="k">Barrel</span><span class="d">Diameter at the widest point</span><span class="v">12.5 mm</span></div>
+    <div class="r"><span class="k">Weight</span><span class="d">Filled, with cap</span><span class="v">21 g</span></div>
+    <div class="r"><span class="k">Capacity</span><span class="d">Piston converter, full</span><span class="v">0.6 ml</span></div>
+    <div class="r"><span class="k">Nibs</span><span class="d">Line width, EF to Stub</span><span class="v">0.38–1.1 mm</span></div>
+  </div>
+</div></section>
+
+<section class="close" id="order"><div class="wrap">
+  <div class="top"><div><h2 class="rv">One pen, <em>written with</em> for years.</h2><p class="rv">Turned to order. Ships in about three weeks. A fictional maker, built as a Promptbook example.</p></div>
+    <div class="row rv" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#write">Choose a nib</a><a class="btn line" href="#sizes">Measurements</a></div></div>
+  <div class="foot"><span>Kalam. Workshop notes, process and repairs.</span><span>Built with Promptbook</span></div>
+</div>
+  <div class="spread" aria-hidden="true">K a l a m</div>
+</section>
+
+<div class="pen" id="pen" aria-hidden="true">
+  <svg viewBox="0 0 600 70">
+    <rect x="150" y="17" width="330" height="36" fill="#17181D"/>
+    <rect x="150" y="22" width="330" height="5" fill="#3A3D47"/>
+    <path d="M480 17 h40 l18 8 v20 l-18 8 h-40z" fill="#17181D"/><path d="M480 22 h40 l14 6 v3 h-54z" fill="#3A3D47"/>
+    <rect x="20" y="13" width="140" height="44" fill="#141519"/><rect x="20" y="18" width="140" height="6" fill="#373A44"/>
+    <path d="M20 13 q-14 0 -14 22 q0 22 14 22z" fill="#141519"/>
+    <rect x="142" y="13" width="10" height="44" fill="#B4893F"/><rect x="142" y="13" width="10" height="6" fill="#D9B56B"/>
+    <rect x="36" y="9" width="96" height="6" fill="#B4893F"/>
+    <path d="M538 26 L588 35 L538 44 z" fill="#C9CCD2"/><path d="M538 26 L588 35 L560 33 z" fill="#E9EBEE"/><path d="M548 35 h30" stroke="#7D828C" stroke-width="1.2"/><circle cx="556" cy="35" r="2" fill="#7D828C"/>
+  </svg>
+</div>
+
+<script>
+(() => {
+  const RM = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement, $ = id => document.getElementById(id);
+  if (!RM) root.classList.add("anim");
+
+  // spread wordmarks: one span per letter
+  document.querySelectorAll(".spread").forEach(el => { const t = el.textContent.replace(/\s/g, ""); el.innerHTML = [...t].map(c => `<span>${c}</span>`).join(""); });
+  // load reveal for the hero wordmark (it is on screen from the start)
+  requestAnimationFrame(() => setTimeout(() => $("spread1").classList.remove("load"), 120));
+  document.querySelectorAll("#spread1 span").forEach((s, i) => s.style.transitionDelay = i * .07 + "s");
+
+  // entry reveals fire once
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll(".rv").forEach(el => io.observe(el));
+
+  // nib variants drive the SAME path: stroke width and the three facts change together
+  const NIBS = [
+    { id: "EF", w: 1.6, line: "0.38 mm", use: "Small notes, margins", feel: "Fine feedback" },
+    { id: "F", w: 2.3, line: "0.5 mm", use: "Everyday writing", feel: "Light feedback" },
+    { id: "M", w: 3.1, line: "0.7 mm", use: "Letters, journals", feel: "Smooth" },
+    { id: "B", w: 4.2, line: "0.9 mm", use: "Signatures, headings", feel: "Very smooth" },
+    { id: "Stub", w: 5.4, line: "1.1 mm", use: "Lettering", feel: "Line varies with angle", stub: true }
+  ];
+  let cur = 1; const paths = [$("word"), $("flourish")];
+  $("picker").innerHTML = NIBS.map((n, i) => `<button aria-pressed="${i === cur}" data-i="${i}">${n.id}</button>`).join("");
+  function facts() { const n = NIBS[cur]; $("facts").innerHTML = `<div><span class="lab">Line width</span><b>${n.line}</b></div><div><span class="lab">Best for</span><b>${n.use}</b></div><div><span class="lab">Feel</span><b>${n.feel}</b></div>`; }
+  function draw(animate) { const n = NIBS[cur];
+    paths.forEach((p, i) => { p.style.strokeWidth = n.w * (i === 1 ? .8 : 1); p.style.strokeLinecap = n.stub ? "butt" : "round"; p.style.transform = n.stub ? "skewX(-6deg)" : "none"; p.style.transformOrigin = "center";
+      const L = p.getTotalLength(); p.style.transition = "none"; p.style.strokeDasharray = L; p.style.strokeDashoffset = animate && !RM ? L : 0;
+      if (animate && !RM) { p.getBoundingClientRect(); p.style.transition = `stroke-dashoffset ${i ? 1.1 : 2}s cubic-bezier(.5,0,.3,1) ${i ? 1.9 : 0}s, stroke-width .35s`; p.style.strokeDashoffset = 0; } }); facts(); }
+  $("picker").onclick = e => { const b = e.target.closest("button"); if (!b) return; cur = +b.dataset.i; $("picker").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(true); };
+  facts(); paths.forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = RM ? 0 : L; p.style.strokeWidth = NIBS[cur].w; });
+  new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { draw(true); o.disconnect(); } }), { threshold: .4 }).observe($("ink"));
+
+  // travelling product: one fixed element, keyframed on scroll POSITION (reverses on the way up)
+  const pen = $("pen"); if (RM) return;
+  const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  let stops = [];
+  function anchors() { const H = innerHeight, top = id => $(id).getBoundingClientRect().top + scrollY, mob = innerWidth < 860;
+    stops = [ // scroll y, x %, y %, rotation, scale, opacity
+      [0, mob ? 62 : 72, mob ? 70 : 50, -28, 1, 1],
+      [Math.min(top("why") - H * .35, 700), mob ? 40 : 24, mob ? 80 : 74, 12, .95, 1],
+      [top("why") + H * .2, mob ? 50 : 23, mob ? 82 : 70, 4, .9, 1],
+      [top("write") - H * .1, mob ? 75 : 84, mob ? 22 : 30, -62, .78, 1],
+      [top("write") + H * .45, mob ? 78 : 86, mob ? 20 : 26, -70, .74, 1],
+      [top("material") - H * .2, mob ? 80 : 88, 16, -80, .7, 0]
+    ]; update(); }
+  function update() { const y = scrollY; let i = 0; while (i < stops.length - 2 && y > stops[i + 1][0]) i++;
+    const a = stops[i], b = stops[i + 1], t = easeIO(Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0] || 1)))), L = k => a[k] + (b[k] - a[k]) * t;
+    const w = pen.offsetWidth, h = w * 70 / 600, x = L(1) / 100 * innerWidth - w / 2, yy = L(2) / 100 * innerHeight - h / 2, op = L(5);
+    pen.style.transform = `translate3d(${x}px, ${yy}px, 0) rotate(${L(3)}deg) scale(${L(4)})`; pen.style.opacity = op; pen.style.visibility = op <= .01 ? "hidden" : "visible";
+    // the wordmarks open from the centre outward and sink as the page leaves the hero
+    const p = Math.min(1, y / (innerHeight * .9)); document.querySelectorAll("#spread1 span").forEach((s, k, all) => { const off = k - (all.length - 1) / 2; s.style.transform = `translate(${off * p * 4}vw, ${p * 22}%)`; }); }
+  addEventListener("scroll", () => requestAnimationFrame(update), { passive: true }); addEventListener("resize", anchors);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(anchors); anchors();
+})();
+</script>
+</body>
+</html>
