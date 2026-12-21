@@ -590,7 +590,7 @@ window.PROMPTS = [
     r: ["Add a black hole in the centre that bends nearby particles", "Add a second galaxy that collides with the first", "Add music-reactive pulsing using the microphone"] },
 
   // ---------------- STUDY TOOLS ----------------
-  { c: "Study tools", l: "Starter", t: "Flashcard maker",
+  { c: "Study tools", l: "Starter", t: "Flashcard maker", out: "outputs/flashcards.html",
     role: "You are an app designer who makes study tools for students.",
     goal: "Build a flashcard app that helps me revise for exams.",
     f: ["Add a card with a question and an answer. Cards can be edited and deleted.",
@@ -605,7 +605,7 @@ window.PROMPTS = [
     ck: ["Data survives a page refresh.", "Flip works with tap, click and the Space key.", "Long answers wrap neatly inside the card."],
     r: ["Add a test mode where I type the answer and it checks spelling loosely", "Add import/export of decks as text I can share", "Add a daily streak counter"] },
 
-  { c: "Study tools", l: "Starter", t: "Focus timer with a growing plant",
+  { c: "Study tools", l: "Starter", t: "Focus timer with a growing plant", out: "outputs/focus.html",
     role: "You are a designer of calm productivity apps.",
     goal: "Build a focus timer where a plant grows while I study.",
     f: ["A 25-minute focus timer and a 5-minute break timer, with Start, Pause and Reset.",
@@ -620,7 +620,7 @@ window.PROMPTS = [
     ck: ["The timer stays accurate even if the tab is in the background (use timestamps, not counting ticks).", "The garden saves and loads.", "Focus and break switch automatically."],
     r: ["Let me change the focus and break lengths", "Add rain or forest background sounds made with Web Audio noise", "Add a weekly chart of focus minutes"] },
 
-  { c: "Study tools", l: "Level up", t: "Board exam countdown planner",
+  { c: "Study tools", l: "Level up", t: "Board exam countdown planner", out: "outputs/planner.html",
     role: "You are a study coach who builds planning tools.",
     goal: "Build a board-exam planner that turns my exam dates into a day-by-day revision plan.",
     f: ["A form to add each exam: subject, date and how confident I feel (1–5).",
@@ -635,7 +635,7 @@ window.PROMPTS = [
     ck: ["Dates use my local timezone correctly.", "The plan updates when I add or remove an exam.", "Works well on a phone."],
     r: ["Add a 'Print my plan' layout", "Add a motivational line each day", "Add a 'missed a day' button that reshuffles the rest of the plan"] },
 
-  { c: "Study tools", l: "Level up", t: "Projectile motion lab",
+  { c: "Study tools", l: "Level up", t: "Projectile motion lab", out: "outputs/projectile.html",
     role: "You are a physics teacher who builds simulations.",
     goal: "Build an interactive projectile motion simulator.",
     f: ["Sliders for launch angle (0–90°), launch speed (5–50 m/s) and gravity with presets for Earth, Moon and Mars.",
@@ -650,7 +650,7 @@ window.PROMPTS = [
     ck: ["The numbers shown match the drawn path.", "The canvas scales correctly on phones.", "Formulas are correct for launch from ground level."],
     r: ["Add air resistance as a toggle", "Add launching from a height", "Add a slow-motion replay"] },
 
-  { c: "Study tools", l: "Level up", t: "Periodic table explorer",
+  { c: "Study tools", l: "Level up", t: "Periodic table explorer", out: "outputs/periodic.html",
     role: "You are a chemistry teacher and a UI designer.",
     goal: "Build an interactive periodic table.",
     f: ["All 118 elements laid out in the standard periodic table shape, coloured by group (alkali metals, noble gases, etc.).",
@@ -666,7 +666,7 @@ window.PROMPTS = [
     ck: ["All 118 elements are present and in the right place.", "The table scrolls sideways on phones instead of squashing.", "Data is accurate."],
     r: ["Add electron shell diagrams for each element", "Add a 'compare two elements' mode", "Add a timeline of when elements were discovered"] },
 
-  { c: "Study tools", l: "Starter", t: "Maths streak game",
+  { c: "Study tools", l: "Starter", t: "Maths streak game", out: "outputs/maths.html",
     role: "You are a maths teacher who makes practice games.",
     goal: "Build a fast mental-maths practice game for Class [CLASS].",
     f: ["Topics to choose: multiplication tables, squares, percentages, fractions, and simple equations.",
@@ -681,7 +681,7 @@ window.PROMPTS = [
     ck: ["Every generated question has a correct answer.", "The number keyboard opens on phones (inputmode='numeric').", "The timer is accurate."],
     r: ["Add a 'beat your best' ghost bar", "Add a 2-player split-screen mode", "Add difficulty levels"] },
 
-  { c: "Study tools", l: "Level up", t: "Graph plotter",
+  { c: "Study tools", l: "Level up", t: "Graph plotter", out: "outputs/graph.html",
     role: "You are a maths teacher who builds visual tools.",
     goal: "Build a function graph plotter for school maths.",
     f: ["Type a function like y = 2x + 1 or y = x^2 - 3 and see it drawn on a canvas with labelled axes and a grid.",
@@ -697,7 +697,7 @@ window.PROMPTS = [
     ck: ["Graphs are accurate.", "Invalid input shows a friendly error.", "Works on phones."],
     r: ["Show where two graphs cross", "Add a table of values", "Add derivative plotting"] },
 
-  { c: "Study tools", l: "Starter", t: "Mind map maker",
+  { c: "Study tools", l: "Starter", t: "Mind map maker", out: "outputs/mindmap.html",
     role: "You are a UX designer of note-taking apps.",
     goal: "Build a mind map maker for revising a chapter.",
     f: ["Start with a central idea bubble. Click '+' on any bubble to add a child connected with a smooth curved line.",
@@ -712,7 +712,7 @@ window.PROMPTS = [
     ck: ["Lines stay attached while dragging.", "Text never overflows bubbles.", "Export creates a sharp image."],
     r: ["Add an outline view that lists the map as indented text", "Add icons to bubbles", "Add a presentation mode that zooms to each branch"] },
 
-  { c: "Study tools", l: "Level up", t: "Pendulum lab",
+  { c: "Study tools", l: "Level up", t: "Pendulum lab", out: "outputs/pendulum.html",
     role: "You are a physics teacher who builds simulations.",
     goal: "Build a simple pendulum simulator that lets students discover what affects the period.",
     f: ["A pendulum drawn on a canvas that swings realistically.",

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph Plotter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-columns: 300px 1fr; background: #fff; color: #111827; font: 400 15px/1.45 'IBM Plex Sans', sans-serif; }
+  aside { padding: 16px; border-right: 1px solid #E5E7EB; overflow: auto; }
+  h1 { font-weight: 600; font-size: 22px; margin: 0 0 12px; }
+  .fn { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; } .fn i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .fn span { font: 500 14px 'IBM Plex Mono', monospace; } .fn input { flex: 1; min-width: 0; min-height: 40px; border: 2px solid #E5E7EB; border-radius: 8px; padding: 0 8px; font: 500 14px 'IBM Plex Mono', monospace; }
+  .fn input.err { border-color: #DC2626; }
+  label { display: grid; grid-template-columns: 1fr auto; font-weight: 600; margin: 10px 0 2px; } label output { font-family: 'IBM Plex Mono', monospace; color: #2563EB; } label input { grid-column: 1 / -1; accent-color: #2563EB; }
+  .ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .ex button { min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #D1D5DB; background: #F9FAFB; font: 600 13px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+  .tip { font-size: 13px; color: #6B7280; margin-top: 12px; }
+  .stage { position: relative; } canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  .hover { position: absolute; pointer-events: none; background: #111827; color: #fff; font: 500 12px 'IBM Plex Mono', monospace; padding: 3px 7px; border-radius: 6px; transform: translate(10px, -130%); white-space: nowrap; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } aside { border-right: 0; border-bottom: 1px solid #E5E7EB; max-height: 46vh; } .stage { min-height: 54vh; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Graph Plotter</h1>
+  <div id="fns"></div>
+  <label>a <output id="oa"></output><input id="a" type="range" min="-3" max="3" step="0.1" value="1"></label>
+  <label>b <output id="ob"></output><input id="b" type="range" min="-5" max="5" step="0.5" value="0"></label>
+  <p class="tip">Use a and b in any function, e.g. y = a*x^2 + b. You can use sin, cos, tan, sqrt, abs, log, pi.</p>
+  <div class="ex"><button data-f="2x + 1">Straight line</button><button data-f="a*x^2 + b">Parabola</button><button data-f="sin(x)">Sine wave</button><button data-f="1/x">Hyperbola</button></div>
+  <p class="tip">Drag to pan · scroll or pinch to zoom · hover to read points</p>
+</aside>
+<div class="stage" id="stage"><canvas id="cv"></canvas><div class="hover" id="hv" hidden></div></div>
+<script>
+(() => {
+  const COLS = ["#2563EB", "#DC2626", "#16A34A"], START = ["2x + 1", "a*x^2 + b", "sin(x)"];
+  const cv = document.getElementById("cv"), cx = cv.getContext("2d"), $ = id => document.getElementById(id);
+  let view = { cx: 0, cy: 0, s: 40 }, fns = [null, null, null], W, H;
+  // turn "2x + 1" or "x^2 - 3" into a safe JavaScript function of x, a and b
+  function compile(src) {
+    const s = src.toLowerCase().replace(/^\s*y\s*=/, "").trim(); if (!s) return null;
+    const toks = s.match(/\d*\.?\d+|[a-z]+|[+\-*/^(),]|\S/g) || [];
+    const FN = { sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", sqrt: "Math.sqrt", abs: "Math.abs", log: "Math.log10", exp: "Math.exp" }, VAL = { x: "x", a: "a", b: "b", pi: "Math.PI", e: "Math.E" };
+    let out = "", prevVal = false;
+    for (const t of toks) {
+      const isNum = /^[\d.]+$/.test(t), isFn = t in FN, isVal = t in VAL;
+      if (!isNum && !isFn && !isVal && !"+-*/^(),".includes(t)) throw 0;
+      if (prevVal && (isNum || isFn || isVal || t === "(")) out += "*"; // 2x → 2*x, x(x+1) → x*(x+1)
+      out += isNum ? t : isFn ? FN[t] : isVal ? VAL[t] : t === "^" ? "**" : t;
+      prevVal = isNum || isVal || t === ")";
+    }
+    const f = new Function("x", "a", "b", `return ${out};`); f(1, 1, 1); return f;
+  }
+  $("fns").innerHTML = COLS.map((c, i) => `<div class="fn"><i style="background:${c}"></i><span>y =</span><input data-i="${i}" value="${START[i]}" aria-label="Function ${i + 1}" spellcheck="false"></div>`).join("");
+  const inputs = [...$("fns").querySelectorAll("input")];
+  function parseAll() { inputs.forEach((inp, i) => { try { fns[i] = compile(inp.value); inp.classList.remove("err"); } catch (e) { fns[i] = null; inp.classList.add("err"); } }); draw(); }
+  inputs.forEach(i => i.addEventListener("input", parseAll));
+  $("a").oninput = $("b").oninput = () => { $("oa").textContent = $("a").value; $("ob").textContent = $("b").value; draw(); };
+  document.querySelector(".ex").onclick = e => { const b = e.target.closest("button"); if (!b) return; const empty = inputs.find(i => !i.value.trim()) || inputs[0]; empty.value = b.dataset.f; parseAll(); };
+  const toX = px => (px - W / 2) / view.s + view.cx, toY = py => (H / 2 - py) / view.s + view.cy, toPx = x => (x - view.cx) * view.s + W / 2, toPy = y => H / 2 - (y - view.cy) * view.s;
+  function niceStep() { const raw = 70 / view.s, p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 5, 10].find(k => k * p >= raw) * p; }
+  function draw() {
+    const A = +$("a").value, B = +$("b").value;
+    cx.clearRect(0, 0, W, H); const st = niceStep();
+    cx.lineWidth = 1; cx.strokeStyle = "#E5E7EB"; cx.fillStyle = "#6B7280"; cx.font = "11px IBM Plex Mono, monospace";
+    const x0 = Math.floor(toX(0) / st) * st, y0 = Math.floor(toY(H) / st) * st, ax = Math.min(Math.max(toPy(0), 12), H - 4), ay = Math.min(Math.max(toPx(0), 4), W - 30);
+    for (let x = x0; toPx(x) < W; x += st) { const p = toPx(x); cx.beginPath(); cx.moveTo(p, 0); cx.lineTo(p, H); cx.stroke(); if (Math.abs(x) > st / 2) cx.fillText(+x.toFixed(6), p + 3, ax - 4); }
+    for (let y = y0; toPy(y) > 0; y += st) { const p = toPy(y); cx.beginPath(); cx.moveTo(0, p); cx.lineTo(W, p); cx.stroke(); if (Math.abs(y) > st / 2) cx.fillText(+y.toFixed(6), ay + 4, p - 3); }
+    cx.strokeStyle = "#111827"; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(0, toPy(0)); cx.lineTo(W, toPy(0)); cx.moveTo(toPx(0), 0); cx.lineTo(toPx(0), H); cx.stroke();
+    cx.fillStyle = "#111827"; cx.fillText("x", W - 12, toPy(0) - 6); cx.fillText("y", toPx(0) + 6, 12);
+    fns.forEach((f, i) => { if (!f) return; cx.strokeStyle = COLS[i]; cx.lineWidth = 2.5; cx.beginPath(); let pen = false, prevY = null;
+      for (let px = 0; px <= W; px += 1) { const y = f(toX(px), A, B), py = toPy(y);
+        if (!isFinite(y) || (prevY !== null && Math.abs(py - prevY) > H)) { pen = false; prevY = null; continue; }
+        pen ? cx.lineTo(px, py) : cx.moveTo(px, py); pen = true; prevY = py; }
+      cx.stroke(); });
+  }
+  function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+  // pan, zoom and hover
+  const pts = new Map(); let pinch = null;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); });
+  cv.addEventListener("pointermove", e => {
+    const p = pts.get(e.pointerId);
+    if (p && pts.size === 1) { view.cx -= (e.offsetX - p.x) / view.s; view.cy += (e.offsetY - p.y) / view.s; p.x = e.offsetX; p.y = e.offsetY; draw(); }
+    else if (p && pts.size === 2) { p.x = e.offsetX; p.y = e.offsetY; const [u, v] = [...pts.values()], d = Math.hypot(u.x - v.x, u.y - v.y); if (pinch) zoomAt((u.x + v.x) / 2, (u.y + v.y) / 2, d / pinch); pinch = d; }
+    hover(e.offsetX, e.offsetY);
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = null; }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("pointerleave", () => $("hv").hidden = true);
+  function zoomAt(px, py, k) { const x = toX(px), y = toY(py); view.s = Math.max(2, Math.min(2000, view.s * k)); view.cx = x - (px - W / 2) / view.s; view.cy = y - (H / 2 - py) / view.s; draw(); }
+  cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
+  function hover(px, py) { const x = toX(px), A = +$("a").value, B = +$("b").value; let best = null;
+    fns.forEach((f, i) => { if (!f) return; const y = f(x, A, B); if (!isFinite(y)) return; const d = Math.abs(toPy(y) - py); if (d < 30 && (!best || d < best.d)) best = { d, y, i }; });
+    const hv = $("hv"); if (!best) { hv.hidden = true; return; } draw(); cx.fillStyle = COLS[best.i]; cx.beginPath(); cx.arc(px, toPy(best.y), 5, 0, 7); cx.fill();
+    hv.hidden = false; hv.style.left = px + "px"; hv.style.top = toPy(best.y) + "px"; hv.textContent = `(${x.toFixed(2)}, ${best.y.toFixed(2)})`; hv.style.background = COLS[best.i]; }
+  addEventListener("resize", size); $("oa").textContent = $("a").value; $("ob").textContent = $("b").value; parseAll(); size();
+})();
+</script>
+</body>
+</html>

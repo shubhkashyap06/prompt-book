@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@500;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #FAF7F0; color: #1F2937; font: 500 15px/1.5 Manrope, sans-serif; padding: 20px 14px; }
+  main { max-width: 640px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { font: 700 30px Fraunces, serif; margin: 0 auto 0 0; }
+  select, input, textarea { font: inherit; border: 2px solid #E5E7EB; border-radius: 10px; padding: 8px 10px; background: #fff; }
+  button { min-height: 42px; padding: 0 16px; border-radius: 10px; border: 0; background: #2563EB; color: #fff; font: 700 14px Manrope, sans-serif; cursor: pointer; }
+  button.ghost { background: #fff; color: #1F2937; border: 2px solid #E5E7EB; }
+  .tabs { display: flex; gap: 6px; margin: 14px 0; } .tabs button { flex: 1; background: #fff; color: #1F2937; border: 2px solid #E5E7EB; } .tabs button.on { border-color: #2563EB; color: #2563EB; }
+  .prog { height: 10px; background: #E5E7EB; border-radius: 99px; overflow: hidden; } .prog i { display: block; height: 100%; background: #059669; transition: width .4s; }
+  .pl { font-size: 13px; color: #6B7280; margin: 6px 0 14px; }
+  .scene { perspective: 1000px; height: 280px; cursor: pointer; }
+  .card { position: relative; height: 100%; transition: transform .6s; transform-style: preserve-3d; }
+  .card.flip { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,41,55,.12); display: grid; place-content: center; padding: 26px; text-align: center; }
+  .face.q { font: 700 clamp(20px, 4vw, 26px)/1.3 Fraunces, serif; } .face.a { transform: rotateY(180deg); font-size: 18px; }
+  .face small { position: absolute; top: 14px; left: 18px; font: 700 11px Manrope, sans-serif; letter-spacing: .1em; color: #9CA3AF; }
+  .judge { display: flex; gap: 10px; margin-top: 16px; } .judge button { flex: 1; min-height: 50px; }
+  .judge .ok { background: #059669; } .judge .again { background: #F59E0B; }
+  .list { display: grid; gap: 8px; } .item { background: #fff; border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+  .item b { font-family: Fraunces, serif; } .item div { grid-column: 1; color: #4B5563; } .item .act { grid-row: 1 / 3; grid-column: 2; display: flex; gap: 6px; align-items: center; }
+  .item .act button { min-height: 34px; padding: 0 10px; font-size: 12px; }
+  form { display: grid; gap: 8px; background: #fff; padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+  .done { text-align: center; padding: 40px 10px; } .done h2 { font: 700 26px Fraunces, serif; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Flashcards</h1><select id="deck" aria-label="Deck"></select><button class="ghost" id="newDeck">+ Deck</button><input id="deckName" placeholder="Deck name, then Enter" aria-label="New deck name" hidden></header>
+  <div class="tabs"><button id="tStudy" class="on">Study</button><button id="tEdit">Edit cards</button></div>
+  <div class="prog"><i id="bar"></i></div><p class="pl" id="pl"></p>
+  <section id="study">
+    <div class="scene" id="scene" tabindex="0" aria-label="Flashcard, press to flip"><div class="card" id="card"><div class="face q"><small>QUESTION</small><span id="fq"></span></div><div class="face a"><small>ANSWER</small><span id="fa"></span></div></div></div>
+    <div class="judge"><button class="again" id="again">Study again</button><button class="ok" id="knew">I knew it</button></div>
+  </section>
+  <section id="edit" hidden>
+    <form id="form"><input id="iq" placeholder="Question" required><textarea id="ia" rows="2" placeholder="Answer" required></textarea><button id="save">Add card</button></form>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+<script>
+(() => {
+  const SAMPLE = [["What is the SI unit of force?", "The newton (N). 1 N = 1 kg·m/s²."], ["State Ohm's law.", "V = I × R: current is proportional to voltage at a constant temperature."], ["What is the speed of light in a vacuum?", "About 3 × 10⁸ m/s."], ["What does a convex lens do to parallel rays?", "It converges them to a point called the principal focus."], ["What is the formula for power in terms of V and I?", "P = V × I, measured in watts."], ["What is the refractive index?", "n = speed of light in vacuum ÷ speed of light in the medium."], ["Which mirror is used as a car's rear-view mirror?", "A convex mirror, because it gives a wider field of view."], ["What is the unit of electrical resistance?", "The ohm (Ω)."]];
+  let db; try { db = JSON.parse(localStorage.getItem("fc-db")); } catch (e) {}
+  if (!db) db = { cur: "Physics", decks: { Physics: SAMPLE.map(([q, a], i) => ({ id: i + 1, q, a, box: 0, due: 0 })) }, n: 100, step: 0 };
+  const save = () => { try { localStorage.setItem("fc-db", JSON.stringify(db)); } catch (e) {} };
+  const $ = id => document.getElementById(id); let editing = null, current = null;
+  const cards = () => db.decks[db.cur];
+  function decks() { $("deck").innerHTML = Object.keys(db.decks).map(d => `<option ${d === db.cur ? "selected" : ""}>${d}</option>`).join(""); }
+  $("deck").onchange = e => { db.cur = e.target.value; save(); render(); };
+  $("newDeck").onclick = () => { $("newDeck").hidden = true; $("deckName").hidden = false; $("deckName").focus(); };
+  $("deckName").onkeydown = e => { if (e.key === "Escape" || e.key === "Enter") { const n = $("deckName").value.trim(); $("deckName").value = ""; $("deckName").hidden = true; $("newDeck").hidden = false; if (e.key === "Enter" && n && !db.decks[n]) { db.decks[n] = []; db.cur = n; save(); decks(); render(); $("tEdit").click(); } } };
+  // Simple spaced repetition: each card sits in a box 0–4. "Knew it" moves it up a box and pushes it further away;
+  // "Study again" sends it back to box 0, so it returns after only 2 more cards.
+  const GAP = [2, 4, 8, 16, 32];
+  function next() { const c = cards(); if (!c.length) return null; const due = c.filter(x => x.due <= db.step && x.box < 4); return (due.length ? due : c.filter(x => x.box < 4)).sort((a, b) => a.due - b.due)[0] || null; }
+  function progress() { const c = cards(), k = c.filter(x => x.box >= 2).length; $("bar").style.width = c.length ? k / c.length * 100 + "%" : 0; $("pl").textContent = `${k} of ${c.length} cards known in ${db.cur}`; }
+  function render() {
+    progress(); current = next(); $("card").classList.remove("flip");
+    const st = $("study");
+    if (!current) { st.querySelector(".scene").hidden = true; st.querySelector(".judge").hidden = true; if (!st.querySelector(".done")) st.insertAdjacentHTML("beforeend", `<div class="done"><h2>Deck complete! 🎉</h2><p>You know every card in this deck.</p><button id="reset">Start this deck again</button></div>`); $("reset").onclick = () => { cards().forEach(c => { c.box = 0; c.due = 0; }); save(); st.querySelector(".done").remove(); render(); }; }
+    else { const d = st.querySelector(".done"); if (d) d.remove(); st.querySelector(".scene").hidden = false; st.querySelector(".judge").hidden = false; setTimeout(() => { $("fq").textContent = current.q; $("fa").textContent = current.a; }, $("card").classList.contains("flip") ? 300 : 0); $("fq").textContent = current.q; $("fa").textContent = current.a; }
+    list();
+  }
+  const flip = () => $("card").classList.toggle("flip");
+  $("scene").onclick = flip; $("scene").onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } };
+  function judge(ok) { if (!current) return; db.step++; if (ok) { current.box = Math.min(4, current.box + 1); current.due = db.step + GAP[current.box]; } else { current.box = 0; current.due = db.step + 2; } save(); $("card").classList.remove("flip"); setTimeout(render, 250); }
+  $("knew").onclick = () => judge(true); $("again").onclick = () => judge(false);
+  function list() { $("list").innerHTML = cards().map(c => `<div class="item"><b>${esc(c.q)}</b><div>${esc(c.a)}</div><div class="act"><button class="ghost" data-e="${c.id}">Edit</button><button class="ghost" data-d="${c.id}">Delete</button></div></div>`).join("") || "<p>No cards yet. Add one above.</p>"; }
+  const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  $("list").onclick = e => { const ed = e.target.dataset.e, dl = e.target.dataset.d;
+    if (dl) { db.decks[db.cur] = cards().filter(c => c.id != dl); save(); render(); }
+    if (ed) { editing = cards().find(c => c.id == ed); $("iq").value = editing.q; $("ia").value = editing.a; $("save").textContent = "Save changes"; $("iq").focus(); } };
+  $("form").onsubmit = e => { e.preventDefault(); const q = $("iq").value.trim(), a = $("ia").value.trim(); if (!q || !a) return;
+    if (editing) { editing.q = q; editing.a = a; editing = null; $("save").textContent = "Add card"; } else cards().push({ id: ++db.n, q, a, box: 0, due: 0 });
+    $("iq").value = $("ia").value = ""; save(); render(); };
+  $("tStudy").onclick = () => { $("study").hidden = false; $("edit").hidden = true; $("tStudy").classList.add("on"); $("tEdit").classList.remove("on"); };
+  $("tEdit").onclick = () => { $("study").hidden = true; $("edit").hidden = false; $("tEdit").classList.add("on"); $("tStudy").classList.remove("on"); };
+  decks(); render();
+})();
+</script>
+</body>
+</html>

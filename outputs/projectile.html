@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projectile Motion Lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@500;800&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0F172A; color: #E2E8F0; font: 500 15px/1.5 Manrope, sans-serif; padding: 16px; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-weight: 800; font-size: 28px; margin: 0 0 10px; }
+  .lab { display: grid; grid-template-columns: 270px 1fr; gap: 16px; }
+  .ctl { background: #1E293B; border-radius: 14px; padding: 14px; display: grid; gap: 12px; align-content: start; }
+  label { display: grid; grid-template-columns: 1fr auto; gap: 2px; font-weight: 800; font-size: 14px; }
+  label output { font-family: 'JetBrains Mono', monospace; color: #38BDF8; }
+  label input { grid-column: 1 / -1; accent-color: #38BDF8; }
+  .g { display: flex; gap: 6px; } .g button { flex: 1; }
+  button { min-height: 40px; border-radius: 10px; border: 1px solid #334155; background: #0F172A; color: #E2E8F0; font: 800 14px Manrope, sans-serif; cursor: pointer; }
+  button.on { background: #38BDF8; color: #0F172A; border-color: #38BDF8; }
+  .fire { background: #F472B6; color: #0F172A; border: 0; min-height: 50px; font-size: 17px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stats div { background: #0F172A; border-radius: 10px; padding: 8px; text-align: center; font-size: 12px; } .stats b { display: block; font: 500 18px 'JetBrains Mono', monospace; color: #FACC15; }
+  canvas { width: 100%; height: 440px; background: #0B1222; border-radius: 14px; display: block; }
+  .msg { min-height: 24px; font-weight: 800; color: #FACC15; }
+  .maths { background: #1E293B; border-radius: 14px; padding: 14px 18px; margin-top: 16px; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.9; }
+  .maths h2 { font: 800 18px Manrope, sans-serif; margin: 0 0 6px; }
+  @media (max-width: 760px) { .lab { grid-template-columns: 1fr; } canvas { height: 300px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Projectile Motion Lab</h1>
+  <div class="lab">
+    <div class="ctl">
+      <label>Angle <output id="oa"></output><input id="ang" type="range" min="0" max="90" value="45"></label>
+      <label>Speed <output id="ov"></output><input id="spd" type="range" min="5" max="50" value="20"></label>
+      <div><b style="font-size:14px">Gravity</b><div class="g" id="grav"><button data-g="9.8" class="on">Earth</button><button data-g="1.62">Moon</button><button data-g="3.71">Mars</button></div></div>
+      <button class="fire" id="fire">Launch!</button>
+      <button id="game">🎯 Hit the target mode</button>
+      <div class="stats"><div>Max height<b id="sh">–</b></div><div>Range<b id="sr">–</b></div><div>Time<b id="st">–</b></div></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </div>
+    <canvas id="cv"></canvas>
+  </div>
+  <div class="maths" id="maths"></div>
+</main>
+<script>
+(() => {
+  const cv = document.getElementById("cv"), cx = cv.getContext("2d"), COLS = ["#38BDF8", "#F472B6", "#FACC15"];
+  const $ = id => document.getElementById(id);
+  let g = 9.8, paths = [], fly = null, target = null, colorI = 0;
+  // zoom the grid so the current shot (and the target) always fit
+  const scaleFor = () => { const W = cv.clientWidth, H = cv.clientHeight, k = calc(); let mx = Math.max(30, k.R * 1.15), my = Math.max(15, k.H * 1.3);
+    paths.concat(fly ? [fly] : []).forEach(p => { mx = Math.max(mx, p.R * 1.15); my = Math.max(my, p.H * 1.3); }); if (target) mx = Math.max(mx, target.x * 1.2);
+    return Math.min((W - 70) / mx, (H - 50) / my); };
+  function size() { const d = devicePixelRatio || 1; cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+  function calc() {
+    const a = +$("ang").value * Math.PI / 180, v = +$("spd").value, vx = v * Math.cos(a), vy = v * Math.sin(a);
+    const T = 2 * vy / g, H = vy * vy / (2 * g), R = vx * T; return { a, v, vx, vy, T, H, R };
+  }
+  function maths() {
+    const k = calc(), A = $("ang").value;
+    $("oa").textContent = A + "°"; $("ov").textContent = $("spd").value + " m/s";
+    $("maths").innerHTML = `<h2>The formulas, with your numbers</h2>
+      Time of flight T = 2·v·sinθ / g = 2 × ${k.v} × sin ${A}° / ${g} = <b>${k.T.toFixed(2)} s</b><br>
+      Max height H = (v·sinθ)² / 2g = (${k.vy.toFixed(2)})² / (2 × ${g}) = <b>${k.H.toFixed(2)} m</b><br>
+      Range R = v²·sin2θ / g = ${k.v}² × sin ${2 * A}° / ${g} = <b>${k.R.toFixed(2)} m</b><br>
+      <span style="color:#94A3B8">Air resistance is ignored, so 45° gives the longest range.</span>`;
+  }
+  $("ang").oninput = $("spd").oninput = maths;
+  $("grav").onclick = e => { const b = e.target.closest("button"); if (!b) return; g = +b.dataset.g; $("grav").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); maths(); };
+  $("fire").onclick = () => { if (fly) return; fly = { ...calc(), t: 0, pts: [], col: COLS[colorI++ % 3] }; };
+  $("game").onclick = e => { const on = !target; e.target.classList.toggle("on", on); target = on ? { x: 20 + Math.random() * 180 } : null; $("msg").textContent = on ? `Target at ${target.x.toFixed(1)} m. Pick an angle and speed!` : ""; paths = []; };
+  function draw() {
+    const W = cv.clientWidth, H = cv.clientHeight, s = scaleFor(), ox = 40, oy = H - 30;
+    cx.clearRect(0, 0, W, H);
+    cx.strokeStyle = "#1E293B"; cx.lineWidth = 1; cx.fillStyle = "#64748B"; cx.font = "11px JetBrains Mono, monospace";
+    const raw = 60 / s, p10 = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].find(k => k * p10 >= raw) * p10;
+    for (let m = 0; ox + m * s < W; m += step) { cx.beginPath(); cx.moveTo(ox + m * s, 0); cx.lineTo(ox + m * s, oy); cx.stroke(); cx.fillText(m + "m", ox + m * s - 8, oy + 16); }
+    for (let m = step; oy - m * s > 0; m += step) { cx.beginPath(); cx.moveTo(ox, oy - m * s); cx.lineTo(W, oy - m * s); cx.stroke(); cx.fillText(m, 6, oy - m * s + 4); }
+    cx.strokeStyle = "#475569"; cx.beginPath(); cx.moveTo(0, oy); cx.lineTo(W, oy); cx.stroke();
+    if (target) { const tx = ox + target.x * s; cx.fillStyle = "#F472B6"; cx.fillRect(tx - 4 * s, oy - 4, 8 * s, 4); cx.beginPath(); cx.arc(tx, oy - 14, 8, 0, 7); cx.fill(); cx.fillStyle = "#0F172A"; cx.beginPath(); cx.arc(tx, oy - 14, 4, 0, 7); cx.fill(); }
+    const all = fly ? [...paths, fly] : paths;
+    all.forEach(p => { cx.strokeStyle = p.col; cx.lineWidth = 2.5; cx.beginPath(); p.pts.forEach(([x, y], i) => i ? cx.lineTo(ox + x * s, oy - y * s) : cx.moveTo(ox + x * s, oy - y * s)); cx.stroke();
+      if (p.done) { const hx = p.vx * p.T / 2; cx.fillStyle = p.col; cx.beginPath(); cx.arc(ox + hx * s, oy - p.H * s, 4, 0, 7); cx.fill(); cx.fillText(`H ${p.H.toFixed(1)}m`, ox + hx * s + 6, oy - p.H * s - 6); } });
+    // cannon
+    const a = +$("ang").value * Math.PI / 180; cx.save(); cx.translate(ox, oy - 6); cx.rotate(-a); cx.fillStyle = "#CBD5E1"; cx.fillRect(0, -6, 30, 12); cx.restore(); cx.fillStyle = "#94A3B8"; cx.beginPath(); cx.arc(ox, oy - 6, 10, 0, 7); cx.fill();
+    if (fly && fly.pts.length) { const [x, y] = fly.pts[fly.pts.length - 1]; cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(ox + x * s, oy - y * s, 6, 0, 7); cx.fill(); }
+  }
+  let last = performance.now();
+  function loop(t) {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (fly) {
+      fly.t = Math.min(fly.T, fly.t + dt * 1.5); const x = fly.vx * fly.t, y = Math.max(0, fly.vy * fly.t - .5 * g * fly.t * fly.t); fly.pts.push([x, y]);
+      if (fly.t >= fly.T) {
+        fly.done = true; paths.push(fly); if (paths.length > 3) paths.shift();
+        $("sh").textContent = fly.H.toFixed(1) + "m"; $("sr").textContent = fly.R.toFixed(1) + "m"; $("st").textContent = fly.T.toFixed(2) + "s";
+        if (target) { const miss = fly.R - target.x; if (Math.abs(miss) < 4) { $("msg").textContent = "🎯 Direct hit! New target ready."; setTimeout(() => { target.x = 20 + Math.random() * 180; paths = []; $("msg").textContent = `Target at ${target.x.toFixed(1)} m.`; }, 1500); } else $("msg").textContent = `Missed by ${Math.abs(miss).toFixed(1)} m (${miss > 0 ? "too far" : "too short"}).`; }
+        fly = null;
+      }
+    }
+    draw(); requestAnimationFrame(loop);
+  }
+  addEventListener("resize", size); size(); maths(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

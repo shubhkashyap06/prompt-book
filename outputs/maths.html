@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maths Streak</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wght@800&family=Work+Sans:wght@400;600&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #101820; color: #F5F5F5; font: 400 16px/1.5 'Work Sans', sans-serif; padding: 20px 14px; }
+  main { max-width: 560px; margin: 0 auto; text-align: center; }
+  h1 { font: 800 clamp(34px, 7vw, 48px) Anybody, sans-serif; color: #FEE715; margin: 0 0 12px; }
+  .topics { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .topics button { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 2px solid #FEE715; background: transparent; color: #F5F5F5; font: 600 16px 'Work Sans', sans-serif; cursor: pointer; }
+  .topics button small { display: block; font-size: 11px; color: #FEE715; }
+  .bar { height: 10px; border-radius: 99px; background: #26313B; overflow: hidden; margin: 10px 0 20px; } .bar i { display: block; height: 100%; background: #FEE715; width: 100%; transition: width 1s linear; }
+  .q { font: 800 clamp(40px, 10vw, 64px)/1.1 Anybody, sans-serif; margin: 10px 0 16px; }
+  input { width: 100%; max-width: 260px; min-height: 64px; border-radius: 14px; border: 3px solid #26313B; background: #1A242E; color: #fff; text-align: center; font: 800 32px Anybody, sans-serif; }
+  input:focus { outline: none; border-color: #FEE715; } input.ok { border-color: #2BD97C; } input.bad { border-color: #FF5C5C; animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .hud { display: flex; justify-content: space-between; font-weight: 600; } .hud b { font-family: Anybody, sans-serif; color: #FEE715; }
+  .flame { font-size: 40px; height: 60px; display: grid; place-items: center; transition: transform .2s; }
+  .fix { min-height: 26px; color: #FF5C5C; font-weight: 600; }
+  .res { background: #1A242E; border-radius: 18px; padding: 20px; text-align: left; }
+  .res .big { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 8px; margin-bottom: 14px; } .res .big b { display: block; font: 800 30px Anybody, sans-serif; color: #FEE715; }
+  .res li { margin-bottom: 8px; } .res li span { color: #2BD97C; }
+  .res button { min-height: 50px; padding: 0 24px; border-radius: 12px; border: 0; background: #FEE715; color: #101820; font: 800 17px Anybody, sans-serif; cursor: pointer; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Maths Streak 🔥</h1>
+  <section id="pick"><p>Pick a topic. You have 60 seconds. Class 10 level.</p><div class="topics" id="topics"></div></section>
+  <section id="play" hidden>
+    <div class="hud"><span>Score <b id="sc">0</b></span><span>Streak <b id="sk">0</b></span><span id="tl">60s</span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="flame" id="flame"></div>
+    <p class="q" id="q"></p>
+    <input id="ans" inputmode="text" autocomplete="off" aria-label="Your answer">
+    <p class="fix" id="fix" aria-live="polite"></p>
+  </section>
+  <section id="res" hidden></section>
+</main>
+<script>
+(() => {
+  const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const gcd = (a, b) => b ? gcd(b, a % b) : a;
+  const TOPICS = {
+    "Tables": () => { const a = r(6, 19), b = r(3, 12); return { q: `${a} × ${b}`, a: a * b, how: b >= 10 ? `${a}×10 + ${a}×${b - 10} = ${a * 10} + ${a * (b - 10)} = ${a * b}` : `${a}×10 − ${a}×${10 - b} = ${a * 10} − ${a * (10 - b)} = ${a * b}` }; },
+    "Squares": () => { const a = r(11, 30); return { q: `${a}²`, a: a * a, how: `${a}² = (${a - a % 10} + ${a % 10})² = ${(a - a % 10) ** 2} + ${2 * (a - a % 10) * (a % 10)} + ${(a % 10) ** 2} = ${a * a}` }; },
+    "Percentages": () => { const p = [5, 10, 12, 15, 20, 25, 30, 40, 50, 75][r(0, 9)], n = r(2, 20) * 20; return { q: `${p}% of ${n}`, a: p * n / 100, how: `${p}% of ${n} = ${n} × ${p} ÷ 100 = ${p * n / 100}` }; },
+    "Fractions": () => { const b = r(2, 9), d = r(2, 9), a = r(1, b - 1 || 1), c = r(1, d - 1 || 1), num = a * d + c * b, den = b * d, g = gcd(num, den); return { q: `${a}/${b} + ${c}/${d}`, a: `${num / g}/${den / g}`, frac: true, how: `${a}/${b} + ${c}/${d} = ${a * d}/${den} + ${c * b}/${den} = ${num}/${den} = ${num / g}/${den / g}` }; },
+    "Equations": () => { const x = r(-9, 12), a = r(2, 9), b = r(-20, 20), c = a * x + b; return { q: `${a}x ${b < 0 ? "−" : "+"} ${Math.abs(b)} = ${c}`, a: x, pre: "x = ", how: `${a}x = ${c} ${b < 0 ? "+" : "−"} ${Math.abs(b)} = ${c - b}, so x = ${c - b} ÷ ${a} = ${x}` }; }
+  };
+  const $ = id => document.getElementById(id); let topic, cur, score, streak, bestStreak, wrong, asked, left, iv;
+  let best = {}; try { best = JSON.parse(localStorage.getItem("ms-best")) || {}; } catch (e) {}
+  const showTopics = () => $("topics").innerHTML = Object.keys(TOPICS).map(t => `<button data-t="${t}">${t}<small>${best[t] ? "best " + best[t] : "new"}</small></button>`).join("");
+  $("topics").onclick = e => { const b = e.target.closest("button"); if (b) start(b.dataset.t); };
+  function start(t) { topic = t; score = streak = bestStreak = asked = 0; wrong = []; left = 60; $("pick").hidden = true; $("res").hidden = true; $("play").hidden = false; $("bar").style.transition = "none"; $("bar").style.width = "100%"; next(); $("ans").focus();
+    iv = setInterval(() => { left--; $("tl").textContent = left + "s"; $("bar").style.transition = "width 1s linear"; $("bar").style.width = left / 60 * 100 + "%"; if (left <= 0) end(); }, 1000); }
+  function next() { cur = TOPICS[topic](); $("q").textContent = cur.q + (cur.pre ? "" : " = ?"); $("ans").value = ""; $("ans").placeholder = cur.frac ? "a/b" : cur.pre ? "x = ?" : "?"; }
+  function norm(v) { v = v.replace(/\s|x=/gi, "").replace("−", "-"); if (cur.frac) { const [p, q] = v.split("/").map(Number); if (!q) return null; const g = gcd(Math.abs(p), Math.abs(q)); return `${p / g}/${q / g}`; } return v === "" ? null : Number(v); }
+  function flame() { const s = Math.min(streak, 15); $("flame").textContent = streak ? "🔥".repeat(Math.min(5, 1 + Math.floor(s / 3))) : ""; $("flame").style.transform = `scale(${1 + s * .04})`; }
+  $("ans").addEventListener("keydown", e => { if (e.key !== "Enter") return; const v = norm($("ans").value); if (v === null) return; asked++;
+    const el = $("ans"); el.classList.remove("ok", "bad"); void el.offsetWidth;
+    if (v == cur.a || (cur.frac && v === cur.a)) { score++; streak++; bestStreak = Math.max(bestStreak, streak); el.classList.add("ok"); $("fix").textContent = ""; }
+    else { streak = 0; wrong.push(cur); el.classList.add("bad"); $("fix").textContent = cur.how; }
+    $("sc").textContent = score; $("sk").textContent = streak; flame(); next(); });
+  function end() { clearInterval(iv); $("play").hidden = true; const acc = asked ? Math.round(score / asked * 100) : 0;
+    if (!best[topic] || score > best[topic]) { best[topic] = score; try { localStorage.setItem("ms-best", JSON.stringify(best)); } catch (e) {} }
+    $("res").hidden = false; $("res").innerHTML = `<div class="res"><div class="big"><div><b>${score}</b>score</div><div><b>${acc}%</b>accuracy</div><div><b>${bestStreak}</b>best streak</div></div>${wrong.length ? "<p><b>Ones to review:</b></p><ul>" + wrong.slice(0, 3).map(w => `<li>${w.q} → <span>${w.pre || ""}${w.a}</span><br><small>${w.how}</small></li>`).join("") + "</ul>" : "<p>No mistakes. Brilliant!</p>"}<button id="again">Play again</button> <button id="back" style="background:transparent;color:#FEE715;border:2px solid #FEE715">Topics</button></div>`;
+    $("again").onclick = () => start(topic); $("back").onclick = () => { $("res").hidden = true; $("pick").hidden = false; showTopics(); }; }
+  showTopics();
+})();
+</script>
+</body>
+</html>

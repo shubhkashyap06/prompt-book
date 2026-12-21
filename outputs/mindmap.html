@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind Map Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito+Sans:wght@600;800&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #F8F9FA; font: 600 14px 'Nunito Sans', sans-serif; color: #212529; }
+  .bar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; z-index: 5; }
+  .bar h1 { font: 800 18px 'Nunito Sans', sans-serif; margin: 0 8px 0 0; }
+  .bar button { min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid #DEE2E6; background: #fff; font: 800 13px 'Nunito Sans', sans-serif; cursor: pointer; }
+  .board { position: fixed; inset: 0; background-image: radial-gradient(#CED4DA 1.2px, transparent 1.2px); background-size: 22px 22px; cursor: grab; touch-action: none; }
+  .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  svg.lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  .node { position: absolute; transform: translate(-50%, -50%); min-width: 90px; max-width: 220px; padding: 10px 16px; border-radius: 22px; font: 700 22px/1.15 Caveat, cursive; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,.08); cursor: move; user-select: none; border: 2px solid rgba(0,0,0,.08); }
+  .node.root { font-size: 30px; padding: 14px 22px; border-width: 3px; }
+  .node.sel { outline: 3px solid #495057; }
+  .node [contenteditable=true] { outline: none; cursor: text; user-select: text; }
+  .node .add { position: absolute; right: -14px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border-radius: 50%; border: 0; background: #495057; color: #fff; font: 800 16px/1 'Nunito Sans', sans-serif; cursor: pointer; opacity: 0; transition: opacity .15s; }
+  .node:hover .add, .node.sel .add { opacity: 1; }
+  .pal { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; background: #fff; padding: 8px 10px; border-radius: 99px; box-shadow: 0 4px 16px rgba(0,0,0,.12); z-index: 5; align-items: center; }
+  .pal button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,0,0,.1); cursor: pointer; }
+  .pal .del { width: auto; border-radius: 99px; padding: 0 12px; background: #fff; font: 800 12px 'Nunito Sans', sans-serif; }
+  .tip { position: fixed; left: 12px; bottom: 12px; color: #868E96; font-size: 12px; z-index: 5; }
+  @media (max-width: 640px) { .tip { display: none; } }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Mind Map</h1><button id="zin">＋</button><button id="zout">－</button><button id="fit">Centre</button><button id="png">Save PNG</button><button id="reset">New sample</button></div>
+<div class="board" id="board"><div class="world" id="world"><svg class="lines" id="lines"></svg></div></div>
+<div class="pal" id="pal" hidden></div>
+<p class="tip">Double-click to edit · drag bubbles · ＋ adds a branch · drag the background to pan · scroll to zoom</p>
+<script>
+(() => {
+  const COLS = ["#FFD6A5", "#CAFFBF", "#9BF6FF", "#BDB2FF", "#FFC6FF", "#FDFFB6"];
+  const SAMPLE = () => { const n = [{ id: 1, p: 0, t: "Photosynthesis", x: 0, y: 0, c: 5 }]; let id = 2;
+    const add = (p, t, x, y, c) => { n.push({ id, p, t, x, y, c }); return id++; };
+    const a = add(1, "Needs", -300, -140, 0), b = add(1, "Happens in", 300, -140, 2), c = add(1, "Makes", 300, 160, 1), d = add(1, "Equation", -300, 170, 3);
+    add(a, "Sunlight", -520, -230, 0); add(a, "Water (H₂O)", -540, -140, 0); add(a, "Carbon dioxide", -520, -50, 0);
+    add(b, "Chloroplasts", 520, -200, 2); add(b, "Chlorophyll (green)", 540, -100, 2);
+    add(c, "Glucose", 510, 120, 1); add(c, "Oxygen", 510, 210, 1);
+    add(d, "6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂", -380, 290, 3); return n; };
+  let nodes; try { nodes = JSON.parse(localStorage.getItem("mindmap")); } catch (e) {} if (!nodes) nodes = SAMPLE();
+  let cam = { x: innerWidth / 2, y: innerHeight / 2, z: innerWidth < 700 ? .55 : .9 }, sel = null;
+  const world = document.getElementById("world"), lines = document.getElementById("lines"), board = document.getElementById("board"), pal = document.getElementById("pal");
+  const save = () => { try { localStorage.setItem("mindmap", JSON.stringify(nodes)); } catch (e) {} };
+  const byId = id => nodes.find(n => n.id === id), els = {};
+  function render() {
+    world.querySelectorAll(".node").forEach(e => e.remove()); for (const k in els) delete els[k];
+    nodes.forEach(n => { const d = document.createElement("div"); d.className = "node" + (n.p ? "" : " root") + (sel === n.id ? " sel" : ""); d.style.background = COLS[n.c]; d.style.left = n.x + "px"; d.style.top = n.y + "px";
+      d.innerHTML = `<span class="t"></span><button class="add" aria-label="Add branch">+</button>`; d.querySelector(".t").textContent = n.t; d.dataset.id = n.id; world.appendChild(d); els[n.id] = d; });
+    links(); applyCam();
+  }
+  function links() { lines.innerHTML = nodes.filter(n => n.p).map(n => { const p = byId(n.p); if (!p) return ""; const mx = (p.x + n.x) / 2; return `<path d="M${p.x},${p.y} C${mx},${p.y} ${mx},${n.y} ${n.x},${n.y}" fill="none" stroke="#495057" stroke-width="2.5" stroke-linecap="round"/>`; }).join(""); }
+  const applyCam = () => world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`;
+  function select(id) { sel = id; document.querySelectorAll(".node").forEach(e => e.classList.toggle("sel", +e.dataset.id === id)); pal.hidden = !id;
+    if (id) pal.innerHTML = COLS.map((c, i) => `<button style="background:${c}" data-c="${i}" aria-label="Colour ${i + 1}"></button>`).join("") + (byId(id).p ? '<button class="del" id="del">Delete</button>' : ""); }
+  pal.onclick = e => { if (e.target.id === "del") { const kill = new Set([sel]); let grew = true; while (grew) { grew = false; nodes.forEach(n => { if (!kill.has(n.id) && kill.has(n.p)) { kill.add(n.id); grew = true; } }); } nodes = nodes.filter(n => !kill.has(n.id)); select(null); save(); render(); return; }
+    const c = e.target.dataset.c; if (c != null && sel) { byId(sel).c = +c; els[sel].style.background = COLS[c]; save(); } };
+  // dragging nodes / panning board
+  let drag = null;
+  board.addEventListener("pointerdown", e => {
+    const add = e.target.closest(".add"), nd = e.target.closest(".node");
+    if (add) { const p = byId(+nd.dataset.id), kids = nodes.filter(n => n.p === p.id).length, side = p.p ? Math.sign(p.x - byId(p.p).x) || 1 : (kids % 2 ? -1 : 1);
+      const id = Math.max(...nodes.map(n => n.id)) + 1; nodes.push({ id, p: p.id, t: "New idea", x: p.x + side * 220, y: p.y + (kids - 1) * 70, c: p.c }); save(); render(); select(id); edit(id); return; }
+    if (nd && nd.querySelector("[contenteditable=true]")) return;
+    if (nd) { const n = byId(+nd.dataset.id); select(n.id); drag = { n, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y }; }
+    else { select(null); drag = { pan: true, sx: e.clientX, sy: e.clientY, ox: cam.x, oy: cam.y }; board.style.cursor = "grabbing"; }
+    board.setPointerCapture(e.pointerId);
+  });
+  board.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (drag.pan) { cam.x = drag.ox + dx; cam.y = drag.oy + dy; applyCam(); } else { drag.n.x = drag.ox + dx / cam.z; drag.n.y = drag.oy + dy / cam.z; els[drag.n.id].style.left = drag.n.x + "px"; els[drag.n.id].style.top = drag.n.y + "px"; links(); } });
+  board.addEventListener("pointerup", () => { if (drag && !drag.pan) save(); drag = null; board.style.cursor = ""; });
+  board.addEventListener("dblclick", e => { const nd = e.target.closest(".node"); if (nd) edit(+nd.dataset.id); });
+  function edit(id) { const t = els[id].querySelector(".t"); t.contentEditable = "true"; t.focus(); document.getSelection().selectAllChildren(t);
+    const done = () => { t.contentEditable = "false"; byId(id).t = t.textContent.trim() || "…"; save(); links(); };
+    t.onblur = done; t.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); t.blur(); } }; }
+  const zoom = (k, px = innerWidth / 2, py = innerHeight / 2) => { const wx = (px - cam.x) / cam.z, wy = (py - cam.y) / cam.z; cam.z = Math.max(.2, Math.min(2.5, cam.z * k)); cam.x = px - wx * cam.z; cam.y = py - wy * cam.z; applyCam(); };
+  board.addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX, e.clientY); }, { passive: false });
+  document.getElementById("zin").onclick = () => zoom(1.2); document.getElementById("zout").onclick = () => zoom(1 / 1.2);
+  document.getElementById("fit").onclick = () => { cam = { x: innerWidth / 2, y: innerHeight / 2, z: innerWidth < 700 ? .55 : .9 }; applyCam(); };
+  document.getElementById("reset").onclick = () => { nodes = SAMPLE(); save(); select(null); render(); };
+  // export: redraw the map onto a canvas
+  document.getElementById("png").onclick = () => {
+    const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y), pad = 160, minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad, w = Math.max(...xs) - minX + pad, h = Math.max(...ys) - minY + pad;
+    const c = document.createElement("canvas"), k = 2; c.width = w * k; c.height = h * k; const x = c.getContext("2d"); x.scale(k, k); x.translate(-minX, -minY);
+    x.fillStyle = "#F8F9FA"; x.fillRect(minX, minY, w, h); x.strokeStyle = "#495057"; x.lineWidth = 2.5;
+    nodes.forEach(n => { if (!n.p) return; const p = byId(n.p), mx = (p.x + n.x) / 2; x.beginPath(); x.moveTo(p.x, p.y); x.bezierCurveTo(mx, p.y, mx, n.y, n.x, n.y); x.stroke(); });
+    nodes.forEach(n => { const r = els[n.id].getBoundingClientRect(), bw = r.width / cam.z, bh = r.height / cam.z; x.fillStyle = COLS[n.c]; x.beginPath(); x.roundRect ? x.roundRect(n.x - bw / 2, n.y - bh / 2, bw, bh, 22) : x.rect(n.x - bw / 2, n.y - bh / 2, bw, bh); x.fill();
+      x.fillStyle = "#212529"; x.font = `700 ${n.p ? 22 : 30}px Caveat, cursive`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n.t, n.x, n.y, bw - 16); });
+    const a = document.createElement("a"); a.download = "mind-map.png"; a.href = c.toDataURL("image/png"); a.click(); };
+  render();
+})();
+</script>
+</body>
+</html>

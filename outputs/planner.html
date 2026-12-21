@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board Exam Planner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #212529; font: 400 15px/1.5 Lexend, sans-serif; padding: 18px 14px; }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { font-weight: 600; font-size: 28px; margin: 0; } h2 { font-weight: 600; font-size: 18px; margin: 0 0 8px; }
+  .top { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin: 14px 0; }
+  .box { border: 2px solid #EEF0FB; border-radius: 16px; padding: 14px; }
+  .count { background: #3F37C9; color: #fff; border: 0; display: grid; align-content: center; } .count b { font-size: 46px; line-height: 1.1; display: block; } .count small { opacity: .8; }
+  form { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 6px; align-items: end; }
+  label { font-size: 12px; color: #6C757D; display: grid; } input, select { font: inherit; min-height: 40px; border: 2px solid #DEE2E6; border-radius: 10px; padding: 0 8px; color: #212529; }
+  button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: #3F37C9; color: #fff; font: 600 14px Lexend, sans-serif; cursor: pointer; }
+  button.ghost { background: #fff; color: #3F37C9; border: 2px solid #3F37C9; } button.warn { background: #fff; color: #F72585; border: 2px solid #F72585; }
+  .exams { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; } .exams li { display: flex; gap: 8px; align-items: center; font-size: 14px; } .exams li i { width: 10px; height: 10px; border-radius: 50%; } .exams li button { margin-left: auto; min-height: 28px; padding: 0 8px; background: none; color: #F72585; }
+  .rings { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; } .ring { text-align: center; font-size: 13px; } .ring svg { width: 74px; height: 74px; display: block; margin: 0 auto 2px; }
+  .views { display: flex; gap: 6px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; } .views .on { background: #3F37C9; color: #fff; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .cal .hd { font-size: 12px; color: #6C757D; text-align: center; }
+  .day { min-height: 70px; border-radius: 10px; padding: 4px 6px; font-size: 12px; background: #F8F9FA; cursor: pointer; border: 2px solid transparent; text-align: left; font-family: inherit; color: inherit; }
+  .day b { font-size: 11px; color: #6C757D; display: block; } .day.done { background: #D8F8EE; border-color: #06D6A0; } .day.exam { background: #FFE3F0; border-color: #F72585; } .day.light { opacity: .8; } .day.today { outline: 2px solid #3F37C9; }
+  .day span { display: block; font-weight: 600; } .day.empty { background: none; cursor: default; }
+  .list { display: grid; gap: 6px; } .row { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #F8F9FA; } .row input { width: 20px; min-height: 20px; accent-color: #06D6A0; } .row.done { background: #D8F8EE; } .row.exam { background: #FFE3F0; } .row small { color: #6C757D; width: 110px; flex: none; }
+  .note { font-size: 13px; color: #6C757D; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } form { grid-template-columns: 1fr 1fr; } .day { min-height: 54px; font-size: 10px; padding: 3px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Board Exam Planner</h1>
+  <div class="top">
+    <div class="box"><h2>Your exams</h2>
+      <form id="f"><label>Subject<input id="fs" required placeholder="e.g. Science"></label><label>Date<input id="fd" type="date" required></label><label>Confidence<select id="fc"><option value="1">1 · shaky</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 · strong</option></select></label><button>Add</button></form>
+      <ul class="exams" id="exams"></ul><p class="note">Sample dates are filled in. Replace them with your real date sheet.</p></div>
+    <div class="box count" id="count"></div>
+  </div>
+  <div class="rings" id="rings"></div>
+  <div class="views"><button id="vCal" class="on">Calendar</button><button id="vList" class="ghost">List</button><button class="warn" id="reset" style="margin-left:auto">Reset plan</button></div>
+  <div id="view"></div>
+</main>
+<script>
+(() => {
+  const COLS = ["#3F37C9", "#4CC9F0", "#F72585", "#06D6A0", "#FF9F1C", "#7209B7", "#2EC4B6"];
+  const $ = id => document.getElementById(id), DAY = 864e5, d0 = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = d0(new Date());
+  const sample = () => { const add = n => iso(new Date(today.getTime() + n * DAY)); return [{ s: "English", d: add(40), c: 4 }, { s: "Science", d: add(46), c: 2 }, { s: "Maths", d: add(52), c: 3 }, { s: "Social Science", d: add(57), c: 2 }, { s: "Hindi", d: add(62), c: 4 }]; };
+  let st; try { st = JSON.parse(localStorage.getItem("planner")); } catch (e) {}
+  if (!st) st = { exams: sample(), done: {} };
+  let view = "cal";
+  const save = () => { try { localStorage.setItem("planner", JSON.stringify(st)); } catch (e) {} };
+  const colOf = s => COLS[st.exams.findIndex(e => e.s === s) % COLS.length];
+  // Build the timetable: every day from today until the last exam gets one subject.
+  // Weight = (6 − confidence), so shaky subjects come up more often. The day before an exam is only that subject.
+  // Sundays are marked light. Subjects whose exam has already happened drop out.
+  function plan() {
+    const ex = st.exams.slice().sort((a, b) => a.d.localeCompare(b.d)); if (!ex.length) return [];
+    const last = d0(ex[ex.length - 1].d), out = [], credit = {}; ex.forEach(e => credit[e.s] = 0);
+    for (let t = today.getTime(); t <= last.getTime(); t += DAY) {
+      const d = new Date(t), k = iso(d), examToday = ex.find(e => e.d === k);
+      if (examToday) { out.push({ k, d, s: examToday.s, exam: true }); continue; }
+      const tomorrow = ex.find(e => e.d === iso(new Date(t + DAY)));
+      if (tomorrow) { out.push({ k, d, s: tomorrow.s, eve: true }); continue; }
+      const live = ex.filter(e => e.d > k);
+      live.forEach(e => credit[e.s] += (6 - e.c) + (Math.max(0, 30 - (d0(e.d) - d) / DAY) / 15)); // weaker + sooner = more days
+      const pick = live.reduce((a, b) => credit[a.s] >= credit[b.s] ? a : b); credit[pick.s] -= live.reduce((n, e) => n + (6 - e.c), 0) + 2;
+      out.push({ k, d, s: pick.s, light: d.getDay() === 0 });
+    }
+    return out;
+  }
+  function render() {
+    const P = plan(), ex = st.exams.slice().sort((a, b) => a.d.localeCompare(b.d));
+    $("exams").innerHTML = ex.map(e => `<li><i style="background:${colOf(e.s)}"></i><b>${e.s}</b> ${new Date(e.d).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · confidence ${e.c}<button data-del="${e.s}" aria-label="Remove ${e.s}">✕</button></li>`).join("");
+    const first = ex.find(e => d0(e.d) >= today);
+    if (first) { const ms = new Date(first.d + "T09:30") - new Date(), days = Math.max(0, Math.floor(ms / DAY)), hrs = Math.max(0, Math.floor(ms % DAY / 36e5)); $("count").innerHTML = `<small>First exam: ${first.s}</small><b>${days} days ${hrs} h</b><small>${new Date(first.d).toDateString()} · 9:30 am start</small>`; } else $("count").innerHTML = "<b>All done!</b><small>No upcoming exams.</small>";
+    $("rings").innerHTML = ex.map(e => { const mine = P.filter(p => p.s === e.s && !p.exam), done = mine.filter(p => st.done[p.k]).length, f = mine.length ? done / mine.length : 0, C = 2 * Math.PI * 30; return `<div class="ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="#EEF0FB" stroke-width="8"/><circle cx="37" cy="37" r="30" fill="none" stroke="${colOf(e.s)}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C * f} ${C}" transform="rotate(-90 37 37)"/><text x="37" y="42" text-anchor="middle" font-size="14" font-weight="600" fill="#212529">${Math.round(f * 100)}%</text></svg>${e.s}<br><small>${done}/${mine.length} days</small></div>`; }).join("");
+    $("vCal").className = view === "cal" ? "on" : "ghost"; $("vList").className = view === "list" ? "on" : "ghost";
+    if (view === "list") { $("view").innerHTML = `<div class="list">${P.map(p => `<label class="row ${p.exam ? "exam" : st.done[p.k] ? "done" : ""}">${p.exam ? "📝" : `<input type="checkbox" data-k="${p.k}" ${st.done[p.k] ? "checked" : ""}>`}<small>${p.d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</small><span style="color:${colOf(p.s)};font-weight:600">${p.exam ? p.s + " EXAM" : p.s}</span>${p.eve ? " · final revision" : p.light ? " · light day" : ""}</label>`).join("")}</div>`; return; }
+    const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    let html = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<div class="hd">${d}</div>`).join(""), map = {}; P.forEach(p => map[p.k] = p);
+    const end = P.length ? P[P.length - 1].d : today;
+    for (let t = start.getTime(); t <= end.getTime() || new Date(t).getDay() !== 1; t += DAY) { const d = new Date(t), p = map[iso(d)];
+      if (!p) { html += `<div class="day empty"><b>${d.getDate()}</b></div>`; continue; }
+      html += `<button class="day ${p.exam ? "exam" : ""} ${st.done[p.k] ? "done" : ""} ${p.light ? "light" : ""} ${p.k === iso(today) ? "today" : ""}" data-k="${p.exam ? "" : p.k}"><b>${d.getDate()} ${d.getDate() === 1 || t === start.getTime() ? d.toLocaleDateString("en-IN", { month: "short" }) : ""}</b><span style="color:${colOf(p.s)}">${p.exam ? "📝 " + p.s : p.s}</span>${p.eve ? "final revision" : p.light ? "light" : ""}</button>`; }
+    $("view").innerHTML = `<div class="cal">${html}</div><p class="note">Tap a day to tick it off.</p>`;
+  }
+  $("view").addEventListener("click", e => { const b = e.target.closest("button.day"); if (b && b.dataset.k) { st.done[b.dataset.k] = !st.done[b.dataset.k]; save(); render(); } });
+  $("view").addEventListener("change", e => { const k = e.target.dataset.k; if (k) { st.done[k] = e.target.checked; save(); render(); } });
+  $("exams").onclick = e => { const s = e.target.dataset.del; if (s) { st.exams = st.exams.filter(x => x.s !== s); save(); render(); } };
+  $("f").onsubmit = e => { e.preventDefault(); const s = $("fs").value.trim(), d = $("fd").value; if (!s || !d) return; st.exams = st.exams.filter(x => x.s !== s); st.exams.push({ s, d, c: +$("fc").value }); $("fs").value = ""; save(); render(); };
+  $("vCal").onclick = () => { view = "cal"; render(); }; $("vList").onclick = () => { view = "list"; render(); };
+  $("reset").onclick = () => { st = { exams: sample(), done: {} }; save(); render(); };
+  $("fd").min = iso(today);
+  render(); setInterval(render, 60000);
+})();
+</script>
+</body>
+</html>

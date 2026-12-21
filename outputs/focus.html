@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Garden</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;700&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F1F7EE; color: #1B3A2D; font: 400 15px/1.5 'DM Sans', sans-serif; padding: 18px 14px; }
+  main { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+  h1 { grid-column: 1 / -1; font: 400 32px 'DM Serif Display', serif; margin: 0; }
+  .panel { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 4px 20px rgba(27,58,45,.06); }
+  .mode { display: flex; gap: 6px; justify-content: center; } .mode button { min-height: 36px; padding: 0 14px; border-radius: 99px; border: 2px solid #CFE3C9; background: #fff; color: #1B3A2D; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; } .mode button.on { background: #3A7D44; border-color: #3A7D44; color: #fff; }
+  .time { font: 400 clamp(64px, 12vw, 96px)/1 'DM Serif Display', serif; text-align: center; margin: 8px 0 0; }
+  svg { display: block; margin: 0 auto; width: 100%; max-width: 280px; height: 230px; }
+  .ctrl { display: flex; gap: 8px; justify-content: center; } .ctrl button { min-height: 46px; padding: 0 22px; border-radius: 99px; border: 0; font: 700 15px 'DM Sans', sans-serif; cursor: pointer; background: #3A7D44; color: #fff; } .ctrl button.sec { background: #E6EFE2; color: #1B3A2D; }
+  h2 { font: 400 22px 'DM Serif Display', serif; margin: 0 0 8px; }
+  form { display: flex; gap: 6px; } form input { flex: 1; min-height: 42px; border: 2px solid #CFE3C9; border-radius: 10px; padding: 0 10px; font: inherit; } form button { min-height: 42px; border: 0; border-radius: 10px; background: #3A7D44; color: #fff; padding: 0 14px; font-weight: 700; cursor: pointer; }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; } li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #EEF4EB; } li input { width: 20px; height: 20px; accent-color: #3A7D44; } li.done span { text-decoration: line-through; color: #8AA593; }
+  .garden { grid-column: 1 / -1; background: linear-gradient(#fff 60%, #E9DCCB 60%); border-radius: 18px; padding: 14px 18px; display: flex; align-items: flex-end; gap: 6px; min-height: 110px; overflow-x: auto; }
+  .garden b { font: 400 18px 'DM Serif Display', serif; align-self: flex-start; margin-right: 10px; white-space: nowrap; }
+  .garden svg { width: 44px; height: 70px; margin: 0; flex: none; }
+  .note { text-align: center; color: #5F7F6B; min-height: 22px; margin: 6px 0; }
+  .wilt { transform-origin: 140px 200px; transition: transform 1.2s ease, filter 1.2s; } .wilting .wilt { transform: rotate(14deg) scaleY(.9); filter: saturate(.3); }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Focus Garden</h1>
+  <section class="panel">
+    <div class="mode"><button id="mF" class="on">Focus 25</button><button id="mB">Break 5</button></div>
+    <p class="time" id="time">25:00</p>
+    <svg viewBox="0 0 280 230" id="plant" aria-label="Your plant">
+      <ellipse cx="140" cy="214" rx="90" ry="12" fill="#7F5539"/><path d="M80 200 h120 l-12 26 h-96z" fill="#B5734A"/>
+      <g class="wilt" id="g"></g>
+    </svg>
+    <p class="note" id="note" aria-live="polite">Press start and your seed will begin to grow.</p>
+    <div class="ctrl"><button id="go">Start</button><button class="sec" id="reset">Reset</button></div>
+  </section>
+  <section class="panel"><h2>This session</h2>
+    <form id="f"><input id="ti" placeholder="Add a task, e.g. Revise chapter 4" aria-label="New task"><button>Add</button></form>
+    <ul id="tasks"></ul></section>
+  <div class="garden" id="garden"><b>Today's garden</b></div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const STAGES = [
+    '<ellipse cx="140" cy="198" rx="9" ry="6" fill="#7F5539"/><path d="M140 196 q2 -8 6 -10" stroke="#6A994E" stroke-width="3" fill="none"/>',
+    '<path d="M140 200 V170" stroke="#6A994E" stroke-width="4"/><ellipse cx="128" cy="168" rx="12" ry="6" fill="#3A7D44" transform="rotate(-25 128 168)"/><ellipse cx="152" cy="168" rx="12" ry="6" fill="#3A7D44" transform="rotate(25 152 168)"/>',
+    '<path d="M140 200 V130" stroke="#6A994E" stroke-width="5"/><ellipse cx="122" cy="165" rx="18" ry="8" fill="#3A7D44" transform="rotate(-25 122 165)"/><ellipse cx="158" cy="150" rx="18" ry="8" fill="#3A7D44" transform="rotate(25 158 150)"/><ellipse cx="128" cy="132" rx="12" ry="6" fill="#3A7D44" transform="rotate(-30 128 132)"/>',
+    '<path d="M140 200 V95" stroke="#6A994E" stroke-width="6"/><ellipse cx="118" cy="168" rx="22" ry="9" fill="#3A7D44" transform="rotate(-25 118 168)"/><ellipse cx="162" cy="150" rx="22" ry="9" fill="#3A7D44" transform="rotate(25 162 150)"/><ellipse cx="120" cy="125" rx="18" ry="8" fill="#3A7D44" transform="rotate(-25 120 125)"/><circle cx="140" cy="92" r="10" fill="#6A994E"/>',
+    '<path d="M140 200 V80" stroke="#6A994E" stroke-width="6"/><ellipse cx="118" cy="168" rx="22" ry="9" fill="#3A7D44" transform="rotate(-25 118 168)"/><ellipse cx="162" cy="150" rx="22" ry="9" fill="#3A7D44" transform="rotate(25 162 150)"/><ellipse cx="120" cy="125" rx="18" ry="8" fill="#3A7D44" transform="rotate(-25 120 125)"/>' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="140" cy="58" rx="11" ry="20" fill="#F28482" transform="rotate(${a} 140 78)"/>`).join("") + '<circle cx="140" cy="78" r="10" fill="#F6BD60"/>'
+  ];
+  let mode = "focus", total = 25 * 60, left = total, timer = null;
+  const fmt = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  function stage() { const p = 1 - left / total; return Math.min(4, Math.floor(p * 5)); }
+  function draw() { $("time").textContent = fmt(left); document.title = `${fmt(left)} · Focus Garden`; if (mode === "focus") $("g").innerHTML = STAGES[timer || left < total ? stage() : 0]; }
+  function chime() { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [523.25, 659.25, 783.99].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.type = "sine"; g.gain.setValueAtTime(0, A.currentTime + i * .18); g.gain.linearRampToValueAtTime(.25, A.currentTime + i * .18 + .02); g.gain.exponentialRampToValueAtTime(.001, A.currentTime + i * .18 + 1.4); o.connect(g).connect(A.destination); o.start(A.currentTime + i * .18); o.stop(A.currentTime + i * .18 + 1.5); }); } catch (e) {} }
+  function tick() { left--; draw(); if (left <= 0) { clearInterval(timer); timer = null; chime(); $("go").textContent = "Start";
+    if (mode === "focus") { addToGarden(); $("note").textContent = "Your plant is in full bloom! Time for a break."; setMode("break"); } else { $("note").textContent = "Break's over. Ready to grow another one?"; setMode("focus"); } } }
+  $("go").onclick = () => { if (timer) { clearInterval(timer); timer = null; $("go").textContent = "Resume"; $("note").textContent = "Paused."; return; } $("plant").classList.remove("wilting"); timer = setInterval(tick, 1000); $("go").textContent = "Pause"; $("note").textContent = mode === "focus" ? "Growing… stay with it." : "Relax. Stretch. Drink some water."; draw(); };
+  $("reset").onclick = () => { const wasGrowing = mode === "focus" && left < total; clearInterval(timer); timer = null; $("go").textContent = "Start";
+    if (wasGrowing) { $("plant").classList.add("wilting"); $("note").textContent = "This one drooped a little. A new seed is ready when you are."; setTimeout(() => { $("plant").classList.remove("wilting"); left = total; draw(); }, 1500); } else { left = total; draw(); } };
+  function setMode(m) { mode = m; total = (m === "focus" ? 25 : 5) * 60; left = total; $("mF").classList.toggle("on", m === "focus"); $("mB").classList.toggle("on", m === "break"); if (m === "break") $("g").innerHTML = STAGES[4]; draw(); }
+  $("mF").onclick = () => { if (!timer) setMode("focus"); }; $("mB").onclick = () => { if (!timer) setMode("break"); };
+  // garden
+  const today = new Date().toDateString(); let garden = [];
+  try { const g = JSON.parse(localStorage.getItem("focus-garden")); if (g && g.day === today) garden = g.plants; } catch (e) {}
+  function showGarden() { $("garden").querySelectorAll("svg").forEach(s => s.remove()); garden.forEach(() => $("garden").insertAdjacentHTML("beforeend", `<svg viewBox="70 40 140 175">${STAGES[4]}<path d="M110 200 h60 l-6 14 h-48z" fill="#B5734A"/></svg>`)); if (!garden.length) $("garden").insertAdjacentHTML("beforeend", '<svg viewBox="70 40 140 175"><path d="M110 200 h60 l-6 14 h-48z" fill="#D9C7B3"/></svg>'); }
+  function addToGarden() { garden.push(Date.now()); try { localStorage.setItem("focus-garden", JSON.stringify({ day: today, plants: garden })); } catch (e) {} showGarden(); }
+  // tasks
+  let tasks = []; try { tasks = JSON.parse(localStorage.getItem("focus-tasks")) || []; } catch (e) {}
+  const saveT = () => { try { localStorage.setItem("focus-tasks", JSON.stringify(tasks)); } catch (e) {} };
+  function showTasks() { $("tasks").innerHTML = tasks.map((t, i) => `<li class="${t.d ? "done" : ""}"><input type="checkbox" data-i="${i}" ${t.d ? "checked" : ""} aria-label="Done"><span>${t.t.replace(/</g, "&lt;")}</span></li>`).join(""); }
+  $("f").onsubmit = e => { e.preventDefault(); const v = $("ti").value.trim(); if (!v) return; tasks.push({ t: v, d: false }); $("ti").value = ""; saveT(); showTasks(); };
+  $("tasks").onchange = e => { const i = e.target.dataset.i; if (i == null) return; tasks[i].d = e.target.checked; saveT(); showTasks(); };
+  if (!tasks.length) tasks = [{ t: "Revise Light chapter", d: true }, { t: "Solve 10 maths questions", d: false }];
+  showTasks(); showGarden(); draw();
+})();
+</script>
+</body>
+</html>

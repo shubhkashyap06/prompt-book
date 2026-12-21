@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Periodic Table Explorer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  :root { --am:#E8504F; --ae:#F2994A; --tm:#F2C94C; --pt:#7FB77E; --md:#2EB6A8; --nm:#4A90D9; --hg:#8E6CDF; --ng:#C86DD7; --la:#E88AB5; --ac:#B5838D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #FDFDFD; color: #111827; font: 400 15px/1.4 Barlow, sans-serif; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 10px; }
+  h1 { font: 700 30px 'Barlow Condensed', sans-serif; margin: 0 auto 0 0; }
+  input[type=search] { min-height: 40px; border: 2px solid #D1D5DB; border-radius: 10px; padding: 0 12px; font: inherit; width: 200px; }
+  .temp { display: flex; align-items: center; gap: 8px; font-weight: 600; } .temp input { width: 160px; accent-color: #4A90D9; }
+  header button { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 2px solid #111827; background: #fff; font: 600 14px Barlow, sans-serif; cursor: pointer; }
+  header button.on { background: #111827; color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chips button { min-height: 32px; border-radius: 99px; border: 2px solid transparent; padding: 0 12px; font: 600 13px Barlow, sans-serif; cursor: pointer; color: #111827; }
+  .chips button.on { border-color: #111827; }
+  .wrap { overflow-x: auto; padding-bottom: 6px; }
+  .table { display: grid; grid-template-columns: repeat(18, minmax(44px, 1fr)); grid-template-rows: repeat(7, auto) 14px repeat(2, auto); gap: 3px; min-width: 860px; position: relative; }
+  .el { aspect-ratio: 1 / 1.1; border: 0; border-radius: 6px; padding: 3px 4px; text-align: left; cursor: pointer; display: flex; flex-direction: column; color: #111827; transition: opacity .2s, transform .15s, filter .2s; font: inherit; }
+  .el:hover, .el:focus-visible { transform: scale(1.12); z-index: 2; box-shadow: 0 4px 14px rgba(0,0,0,.25); outline: none; }
+  .el small { font-size: 10px; font-weight: 600; }
+  .el b { font: 700 clamp(16px, 1.7vw, 24px)/1 'Barlow Condensed', sans-serif; margin-top: auto; }
+  .el span { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .el.dim { opacity: .15; } .el.hit { outline: 3px solid #111827; }
+  .el .st { position: absolute; right: 3px; top: 2px; font-size: 10px; font-weight: 700; }
+  .el { position: relative; }
+  .table.state .el { filter: saturate(.2); } .table.state .el.solid { filter: none; } .table.state .el.liquid { filter: none; background: #60A5FA !important; } .table.state .el.gas { filter: none; background: #F3F4F6 !important; outline: 1px dashed #9CA3AF; } .table.state .el.unknown { opacity: .35; }
+  .info { position: absolute; left: calc((100% / 18) * 2.2); top: 2px; width: calc((100% / 18) * 9.6); height: calc(3 * (100% / 10.5)); background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; display: grid; grid-template-columns: auto 1fr; gap: 0 16px; align-items: start; pointer-events: none; }
+  .info .big { width: 84px; height: 92px; border-radius: 10px; display: flex; flex-direction: column; padding: 6px 8px; }
+  .info .big b { font: 700 40px/1 'Barlow Condensed', sans-serif; margin-top: auto; }
+  .info h2 { margin: 0; font: 700 26px 'Barlow Condensed', sans-serif; } .info p { margin: 2px 0; font-size: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; } .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .quiz { margin-top: 10px; font-weight: 600; min-height: 24px; } .quiz .ok { color: #15803D; } .quiz .bad { color: #B91C1C; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Periodic Table Explorer</h1>
+  <input type="search" id="q" placeholder="Search name or symbol" aria-label="Search elements">
+  <label class="temp">Temperature <input type="range" id="t" min="0" max="4000" step="10" value="298"><span id="tv">298 K</span></label>
+  <button id="stateBtn">Show states</button><button id="quizBtn">Quiz mode</button>
+</header>
+<div class="chips" id="chips"></div>
+<div class="wrap"><div class="table" id="table"><div class="info" id="info"></div></div></div>
+<div class="quiz" id="quiz" aria-live="polite"></div>
+<script>
+(() => {
+  const CATS = { am: "Alkali metal", ae: "Alkaline earth metal", tm: "Transition metal", pt: "Post-transition metal", md: "Metalloid", nm: "Reactive nonmetal", hg: "Halogen", ng: "Noble gas", la: "Lanthanide", ac: "Actinide" };
+  // Z|symbol|name|atomic mass|category|melting point K|boiling point K|use   (blank = not known)
+  const RAW = `1|H|Hydrogen|1.008|nm|14|20|Rocket fuel and fuel cells
+2|He|Helium|4.0026|ng|0|4|Party balloons and cooling MRI magnets
+3|Li|Lithium|6.94|am|454|1615|Rechargeable phone batteries
+4|Be|Beryllium|9.0122|ae|1560|2742|Light, stiff parts for spacecraft
+5|B|Boron|10.81|md|2349|4200|Heat-resistant borosilicate glass
+6|C|Carbon|12.011|nm|3915|3915|Pencil graphite and diamonds
+7|N|Nitrogen|14.007|nm|63|77|Fertilisers and keeping crisps fresh
+8|O|Oxygen|15.999|nm|54|90|Breathing support in hospitals
+9|F|Fluorine|18.998|hg|53|85|Fluoride in toothpaste
+10|Ne|Neon|20.180|ng|25|27|Glowing neon signs
+11|Na|Sodium|22.990|am|371|1156|Table salt (sodium chloride)
+12|Mg|Magnesium|24.305|ae|923|1363|Light alloys for bikes and laptops
+13|Al|Aluminium|26.982|pt|933|2792|Drink cans and foil
+14|Si|Silicon|28.085|md|1687|3538|Computer chips
+15|P|Phosphorus|30.974|nm|317|554|Match heads and fertilisers
+16|S|Sulfur|32.06|nm|388|718|Making sulfuric acid and rubber tyres
+17|Cl|Chlorine|35.45|hg|172|239|Cleaning drinking water
+18|Ar|Argon|39.948|ng|84|87|Filling light bulbs and welding
+19|K|Potassium|39.098|am|337|1032|Fertilisers
+20|Ca|Calcium|40.078|ae|1115|1757|Cement, chalk and strong bones
+21|Sc|Scandium|44.956|tm|1814|3109|Light alloys for sports gear
+22|Ti|Titanium|47.867|tm|1941|3560|Aircraft parts and bone implants
+23|V|Vanadium|50.942|tm|2183|3680|Strong steel for tools
+24|Cr|Chromium|51.996|tm|2180|2944|Stainless steel and shiny chrome plating
+25|Mn|Manganese|54.938|tm|1519|2334|Steel making and batteries
+26|Fe|Iron|55.845|tm|1811|3134|Steel for buildings and bridges
+27|Co|Cobalt|58.933|tm|1768|3200|Batteries and blue glass
+28|Ni|Nickel|58.693|tm|1728|3003|Coins and stainless steel
+29|Cu|Copper|63.546|tm|1358|2835|Electrical wires
+30|Zn|Zinc|65.38|tm|693|1180|Galvanising steel to stop rust
+31|Ga|Gallium|69.723|pt|303|2673|LEDs and solar cells
+32|Ge|Germanium|72.630|md|1211|3106|Fibre-optic cables
+33|As|Arsenic|74.922|md|887|887|Semiconductors in electronics
+34|Se|Selenium|78.971|nm|494|958|Solar cells and photocopiers
+35|Br|Bromine|79.904|hg|266|332|Flame retardants
+36|Kr|Krypton|83.798|ng|116|120|Camera flash lamps
+37|Rb|Rubidium|85.468|am|312|961|Atomic clocks
+38|Sr|Strontium|87.62|ae|1050|1655|Red colour in fireworks
+39|Y|Yttrium|88.906|tm|1799|3609|Phosphors in LEDs and screens
+40|Zr|Zirconium|91.224|tm|2128|4682|Nuclear reactor parts
+41|Nb|Niobium|92.906|tm|2750|5017|Superconducting magnets in MRI machines
+42|Mo|Molybdenum|95.95|tm|2896|4912|Tough steel alloys
+43|Tc|Technetium|[98]|tm|2430|4538|Medical imaging scans
+44|Ru|Ruthenium|101.07|tm|2607|4423|Hard-wearing electrical contacts
+45|Rh|Rhodium|102.91|tm|2237|3968|Car catalytic converters
+46|Pd|Palladium|106.42|tm|1828|3236|Catalytic converters
+47|Ag|Silver|107.87|tm|1235|2435|Jewellery and mirrors
+48|Cd|Cadmium|112.41|tm|594|1040|Nickel-cadmium batteries
+49|In|Indium|114.82|pt|430|2345|Touchscreens (indium tin oxide)
+50|Sn|Tin|118.71|pt|505|2875|Solder for electronics
+51|Sb|Antimony|121.76|md|904|1860|Flame retardants
+52|Te|Tellurium|127.60|md|723|1261|Solar panels
+53|I|Iodine|126.90|hg|387|457|Antiseptic and iodised salt
+54|Xe|Xenon|131.29|ng|161|165|Car headlights and spacecraft ion engines
+55|Cs|Caesium|132.91|am|302|944|Atomic clocks that define the second
+56|Ba|Barium|137.33|ae|1000|2170|Green fireworks and X-ray barium meals
+57|La|Lanthanum|138.91|la|1193|3737|Camera lenses
+58|Ce|Cerium|140.12|la|1068|3716|Lighter flints and glass polishing
+59|Pr|Praseodymium|140.91|la|1208|3793|Welders' goggle glass
+60|Nd|Neodymium|144.24|la|1297|3347|Strong magnets in earphones and motors
+61|Pm|Promethium|[145]|la|1315|3273|Nuclear batteries
+62|Sm|Samarium|150.36|la|1345|2067|Samarium-cobalt magnets
+63|Eu|Europium|151.96|la|1099|1802|Red glow on screens and anti-forgery marks on banknotes
+64|Gd|Gadolinium|157.25|la|1585|3546|MRI contrast agents
+65|Tb|Terbium|158.93|la|1629|3503|Green phosphors in screens
+66|Dy|Dysprosium|162.50|la|1680|2840|Magnets in electric car motors
+67|Ho|Holmium|164.93|la|1734|2993|Medical lasers
+68|Er|Erbium|167.26|la|1802|3141|Boosting signals in fibre optics
+69|Tm|Thulium|168.93|la|1818|2223|Portable X-ray machines
+70|Yb|Ytterbium|173.05|la|1097|1469|Atomic clocks and lasers
+71|Lu|Lutetium|174.97|la|1925|3675|PET scan detectors
+72|Hf|Hafnium|178.49|tm|2506|4876|Nuclear control rods
+73|Ta|Tantalum|180.95|tm|3290|5731|Capacitors in phones
+74|W|Tungsten|183.84|tm|3695|6203|Old light bulb filaments and drill bits
+75|Re|Rhenium|186.21|tm|3459|5869|Jet engine parts
+76|Os|Osmium|190.23|tm|3306|5285|Fountain pen nib tips
+77|Ir|Iridium|192.22|tm|2719|4403|Spark plugs
+78|Pt|Platinum|195.08|tm|2041|4098|Jewellery and catalytic converters
+79|Au|Gold|196.97|tm|1337|3129|Jewellery and electronics
+80|Hg|Mercury|200.59|tm|234|630|Old thermometers
+81|Tl|Thallium|204.38|pt|577|1746|Heart scans in medicine
+82|Pb|Lead|207.2|pt|601|2022|Car batteries and radiation shields
+83|Bi|Bismuth|208.98|pt|545|1837|Stomach medicines
+84|Po|Polonium|[209]|pt|527|1235|Removing static in factories
+85|At|Astatine|[210]|hg|575|610|Cancer treatment research
+86|Rn|Radon|[222]|ng|202|211|Radiotherapy research
+87|Fr|Francium|[223]|am|300|950|Scientific research only
+88|Ra|Radium|[226]|ae|973|2010|Once used in glowing watch dials
+89|Ac|Actinium|[227]|ac|1323|3471|Cancer treatment research
+90|Th|Thorium|232.04|ac|2023|5061|Gas lantern mantles
+91|Pa|Protactinium|231.04|ac|1841|4300|Scientific research
+92|U|Uranium|238.03|ac|1405|4404|Nuclear power fuel
+93|Np|Neptunium|[237]|ac|917|4273|Neutron detectors
+94|Pu|Plutonium|[244]|ac|913|3501|Power for deep-space probes
+95|Am|Americium|[243]|ac|1449|2880|Smoke detectors
+96|Cm|Curium|[247]|ac|1613|3383|Power for space instruments
+97|Bk|Berkelium|[247]|ac|1259|2900|Making heavier elements
+98|Cf|Californium|[251]|ac|1173|1743|Starting up nuclear reactors
+99|Es|Einsteinium|[252]|ac|1133||Scientific research
+100|Fm|Fermium|[257]|ac|||Scientific research
+101|Md|Mendelevium|[258]|ac|||Scientific research
+102|No|Nobelium|[259]|ac|||Scientific research
+103|Lr|Lawrencium|[266]|ac|||Scientific research
+104|Rf|Rutherfordium|[267]|tm|||Made only in labs; lasts seconds
+105|Db|Dubnium|[268]|tm|||Made only in labs; lasts hours at most
+106|Sg|Seaborgium|[269]|tm|||Made only in labs; lasts minutes at most
+107|Bh|Bohrium|[270]|tm|||Made only in labs; lasts seconds
+108|Hs|Hassium|[269]|tm|||Made only in labs; lasts seconds
+109|Mt|Meitnerium|[278]|tm|||Made only in labs; lasts seconds
+110|Ds|Darmstadtium|[281]|tm|||Made only in labs; lasts seconds
+111|Rg|Roentgenium|[282]|tm|||Made only in labs; lasts seconds
+112|Cn|Copernicium|[285]|tm|||Made only in labs; lasts seconds
+113|Nh|Nihonium|[286]|pt|||Made only in labs; lasts seconds
+114|Fl|Flerovium|[289]|pt|||Made only in labs; lasts seconds
+115|Mc|Moscovium|[290]|pt|||Made only in labs; lasts a fraction of a second
+116|Lv|Livermorium|[293]|pt|||Made only in labs; lasts a fraction of a second
+117|Ts|Tennessine|[294]|hg|||Made only in labs; lasts a fraction of a second
+118|Og|Oganesson|[294]|ng|||Made only in labs; lasts a fraction of a millisecond`;
+  const EL = RAW.split("\n").map(l => { const [z, s, n, m, c, mp, bp, u] = l.split("|"); return { z: +z, s, n, m, c, mp: mp === "" ? null : +mp, bp: bp === "" ? null : +bp, u }; });
+  // position: period (row) and group (column)
+  function pos(z) {
+    if (z >= 57 && z <= 71) return [9, z - 57 + 3]; if (z >= 89 && z <= 103) return [10, z - 89 + 3];
+    const starts = [[1, 1], [3, 2], [11, 3], [19, 4], [37, 5], [55, 6], [87, 7]];
+    let p = 1; for (const [s, r] of starts) if (z >= s) p = r;
+    if (z === 1) return [1, 1]; if (z === 2) return [1, 18];
+    if (p <= 3) { const first = p === 2 ? 3 : 11, k = z - first; return [p, k < 2 ? k + 1 : k + 11]; }
+    const first = { 4: 19, 5: 37, 6: 55, 7: 87 }[p]; let k = z - first;
+    if (p >= 6) { if (k < 2) return [p, k + 1]; k -= 14; return [p, k + 1]; }
+    return [p, k + 1];
+  }
+  const groupOf = (z) => { const [r, c] = pos(z); return r >= 9 ? "f-block (no group number)" : "Group " + c; };
+  const table = document.getElementById("table"), info = document.getElementById("info");
+  EL.forEach(e => {
+    const [r, c] = pos(e.z); const b = document.createElement("button"); b.className = "el"; b.dataset.z = e.z; b.style.gridRow = r >= 9 ? r : r; b.style.gridColumn = c; b.style.background = `var(--${e.c})`;
+    b.innerHTML = `<small>${e.z}</small><b>${e.s}</b><span>${e.n}</span><i class="st"></i>`; b.setAttribute("aria-label", `${e.n}, ${e.s}, atomic number ${e.z}`); e.el = b; table.appendChild(b);
+  });
+  // placeholders that point to the f-block rows
+  [[6, 3, "57–71"], [7, 3, "89–103"]].forEach(([r, c, t]) => { const d = document.createElement("div"); d.style.cssText = `grid-row:${r};grid-column:${c};display:grid;place-items:center;font-size:11px;font-weight:600;color:#6B7280;border:1px dashed #D1D5DB;border-radius:6px`; d.textContent = t; table.appendChild(d); });
+  function show(e) {
+    const st = state(e, +tSlider.value);
+    info.innerHTML = `<div class="big" style="background:var(--${e.c})"><small>${e.z}</small><b>${e.s}</b></div><div><h2>${e.n}</h2><p><b>Atomic mass:</b> ${e.m}</p><p><b>${CATS[e.c]}</b> · ${groupOf(e.z)}</p><p><b>At ${tSlider.value} K:</b> ${st}</p><p><b>Used for:</b> ${e.u}</p></div>`;
+  }
+  table.addEventListener("pointerover", e => { const b = e.target.closest(".el"); if (b) show(EL[b.dataset.z - 1]); });
+  table.addEventListener("focusin", e => { const b = e.target.closest(".el"); if (b) show(EL[b.dataset.z - 1]); });
+  table.addEventListener("click", e => { const b = e.target.closest(".el"); if (!b) return; const el = EL[b.dataset.z - 1]; show(el); if (quizOn) answer(el); });
+  // filters and search
+  let filter = null; const chips = document.getElementById("chips");
+  chips.innerHTML = Object.entries(CATS).map(([k, v]) => `<button data-k="${k}" style="background:var(--${k})">${v}</button>`).join("");
+  chips.onclick = e => { const b = e.target.closest("button"); if (!b) return; filter = filter === b.dataset.k ? null : b.dataset.k; chips.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.k === filter)); paint(); };
+  const q = document.getElementById("q"); q.oninput = paint;
+  function paint() { const s = q.value.trim().toLowerCase(); EL.forEach(e => { const match = s && (e.n.toLowerCase().includes(s) || e.s.toLowerCase() === s || String(e.z) === s); e.el.classList.toggle("hit", !!match); e.el.classList.toggle("dim", (filter && e.c !== filter) || (s && !match)); }); }
+  // temperature / states of matter
+  const tSlider = document.getElementById("t"); let stateOn = false;
+  function state(e, T) { if (e.mp === null) return "unknown"; if (T < e.mp) return "solid"; if (e.bp === null || T < e.bp) return e.bp === null ? "unknown" : "liquid"; return "gas"; }
+  function states() { const T = +tSlider.value; document.getElementById("tv").textContent = `${T} K (${T - 273} °C)`; EL.forEach(e => { const s = state(e, T); e.el.classList.remove("solid", "liquid", "gas", "unknown"); e.el.classList.add(s); e.el.querySelector(".st").textContent = stateOn ? { solid: "s", liquid: "l", gas: "g", unknown: "?" }[s] : ""; }); }
+  tSlider.oninput = () => { if (!stateOn) document.getElementById("stateBtn").click(); else states(); };
+  document.getElementById("stateBtn").onclick = e => { stateOn = !stateOn; e.target.classList.toggle("on", stateOn); table.classList.toggle("state", stateOn); states(); };
+  // quiz
+  let quizOn = false, target, score = 0, tries = 0; const qz = document.getElementById("quiz");
+  const ask = () => { target = EL[Math.floor(Math.random() * 86)]; qz.innerHTML = `Click <b>${target.n}</b> · score ${score}/${tries}`; };
+  function answer(el) { tries++; if (el === target) { score++; qz.innerHTML = `<span class="ok">Yes! That's ${el.n} (${el.s}).</span>`; } else qz.innerHTML = `<span class="bad">That's ${el.n}. ${target.n} is ${target.s}, number ${target.z}.</span>`; target.el.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], 600); setTimeout(ask, 1400); }
+  document.getElementById("quizBtn").onclick = e => { quizOn = !quizOn; e.target.classList.toggle("on", quizOn); if (quizOn) { score = tries = 0; ask(); } else qz.textContent = ""; };
+  states(); show(EL[5]);
+})();
+</script>
+<div class="legend" style="padding:0 0 10px">Hover or tap any element · s = solid, l = liquid, g = gas when "Show states" is on</div>
+</body>
+</html>
