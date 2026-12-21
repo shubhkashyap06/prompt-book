@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHUBH · Issue 01</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+  :root { --paper:#F2E8DA; --ink:#111111; --acc:#E4572E; --sec:#2B59C3; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 'Source Serif 4', Georgia, serif; }
+  .cover { isolation: isolate; min-height: 100vh; min-height: 100svh; position: relative; overflow: hidden; padding: 3vh 4vw; display: grid; grid-template-rows: auto 1fr auto; }
+  .mast { font: 900 clamp(90px, 24vw, 330px)/.8 'Playfair Display', serif; letter-spacing: -.04em; margin: 0; position: relative; z-index: 1; }
+  .issue { display: flex; justify-content: space-between; font: 600 14px 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 6px 0; margin-top: 8px; position: relative; z-index: 1; background: var(--paper); }
+  .art { position: absolute; right: -6vw; bottom: -12vh; width: min(62vw, 660px); z-index: -1; }
+  .lines { position: relative; z-index: 1; align-self: center; display: grid; gap: 22px; max-width: 420px; margin-top: 4vh; }
+  .lines div { font: 600 clamp(20px, 2.4vw, 30px)/1.05 'Oswald', sans-serif; text-transform: uppercase; }
+  .lines span { display: block; font: italic 400 17px/1.3 'Source Serif 4', serif; text-transform: none; color: #3b3b3b; }
+  .lines .big { font-size: clamp(30px, 4vw, 52px); color: var(--acc); }
+  .foot { display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 1; }
+  .bar { display: flex; gap: 2px; height: 54px; align-items: stretch; background: #fff; padding: 6px; }
+  .bar i { background: var(--ink); }
+  .price { font: 600 15px 'Oswald', sans-serif; text-transform: uppercase; letter-spacing: .1em; background: var(--acc); color: #fff; padding: 8px 14px; transform: rotate(-4deg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8vh 5vw; }
+  .contents { display: grid; grid-template-columns: 220px 1fr; gap: 40px; border-top: 3px solid var(--ink); padding-top: 18px; }
+  .contents h2, .feat h2, .hob h2 { font: 900 clamp(38px, 5vw, 64px)/1 'Playfair Display', serif; margin: 0; }
+  .contents ol { list-style: none; margin: 0; padding: 0; }
+  .contents li a { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,.2); color: inherit; text-decoration: none; font: 600 20px 'Oswald', sans-serif; text-transform: uppercase; }
+  .contents li a:hover { color: var(--acc); }
+  .feat { margin-top: 12vh; }
+  .feat .kick { font: 600 14px 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+  .feat .body { columns: 2 320px; column-gap: 44px; margin-top: 28px; }
+  .feat .body p:first-child::first-letter { float: left; font: 900 92px/.8 'Playfair Display', serif; padding: 6px 10px 0 0; color: var(--acc); }
+  .pull { break-inside: avoid; font: italic 700 30px/1.2 'Playfair Display', serif; color: var(--sec); border-top: 3px solid var(--sec); border-bottom: 3px solid var(--sec); padding: 16px 0; margin: 20px 0; }
+  .qa b { font-family: 'Oswald', sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .hob { margin-top: 12vh; }
+  .boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin-top: 26px; }
+  .boxes article { border: 2px solid var(--ink); padding: 20px; background: #FBF5EC; }
+  .boxes h3 { font: 700 28px 'Playfair Display', serif; margin: 0 0 8px; }
+  .boxes .tag { font: 600 13px 'Oswald', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--sec); }
+  .back { margin-top: 12vh; background: var(--ink); color: var(--paper); padding: 8vh 5vw; text-align: center; }
+  .back p { font: italic 700 clamp(26px, 3.5vw, 44px)/1.2 'Playfair Display', serif; margin: 0 auto; max-width: 20ch; }
+  .back small { display: block; margin-top: 18px; font: 600 14px 'Oswald', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+  @media (max-width: 760px) { .contents, .boxes { grid-template-columns: 1fr; } .art { width: 110vw; right: -30vw; opacity: .9; } .lines { max-width: 70%; } }
+</style>
+</head>
+<body>
+<section class="cover" aria-label="Magazine cover">
+  <div><h1 class="mast">SHUBH</h1><div class="issue"><span>Issue 01</span><span>December 2026</span><span>Class 10 Edition</span></div></div>
+  <svg class="art" viewBox="0 0 600 620" aria-hidden="true">
+    <circle cx="330" cy="300" r="250" fill="#E4572E"/>
+    <rect x="170" y="330" width="320" height="300" rx="150" fill="#2B59C3"/>
+    <circle cx="330" cy="230" r="110" fill="#111"/>
+    <path d="M250 205q80-60 160 0" stroke="#F2E8DA" stroke-width="16" fill="none"/>
+    <circle cx="160" cy="120" r="40" fill="#F2E8DA" stroke="#111" stroke-width="6"/>
+    <path d="M470 90l40 40-40 40-40-40z" fill="#111"/>
+  </svg>
+  <div class="lines">
+    <div class="big">The making of a game designer<span>Inside the 10-year plan of a very busy Class 10 student</span></div>
+    <div>Cricket<span>Why weekend matches teach patience</span></div>
+    <div>Sketching<span>One sketchbook, 120 faces</span></div>
+    <div>Coding<span>Tiny games, big lessons</span></div>
+  </div>
+  <div class="foot"><div class="bar" aria-hidden="true" id="bar"></div><span class="price">Free for everyone</span></div>
+</section>
+
+<main>
+  <section class="contents" id="contents"><h2>Inside</h2><ol>
+    <li><a href="#feature"><span>The making of a game designer</span><span>04</span></a></li>
+    <li><a href="#hobbies"><span>Three hobbies, three lessons</span><span>12</span></a></li>
+    <li><a href="#back"><span>A note from the editor</span><span>20</span></a></li>
+  </ol></section>
+
+  <article class="feat" id="feature">
+    <span class="kick">Cover story</span>
+    <h2>The making of a game designer</h2>
+    <div class="body">
+      <p>Shubh is in Class 10, and most evenings he is building something. Some nights it's a cricket score tracker, other nights a tiny arcade game where samosas fall from the sky. None of them are finished, and that, he says, is the point.</p>
+      <p>"Every small project teaches me one new thing," he explains. "A game that only works halfway still taught me how collisions work."</p>
+      <div class="pull">"A game that only works halfway still taught me something."</div>
+      <p class="qa"><b>When did you start?</b><br>When I tried to change the colours on a website and broke it. Fixing it was more fun than the website.</p>
+      <p class="qa"><b>What's next?</b><br>Ten tiny games by the end of 2027, and one of them good enough to show my friends without explaining the bugs first.</p>
+      <p>Between matches and sketchbooks, the plan is simple: keep making, keep sharing, and one day make a game that someone plays twice.</p>
+    </div>
+  </article>
+
+  <section class="hob" id="hobbies"><h2>Three hobbies, three lessons</h2>
+    <div class="boxes">
+      <article><span class="tag">Patience</span><h3>Cricket</h3><p>Weekend matches with friends. The lesson: a good innings is built one ball at a time.</p></article>
+      <article><span class="tag">Observation</span><h3>Sketching</h3><p>Pencil portraits and comic doodles. The lesson: look properly before you draw.</p></article>
+      <article><span class="tag">Curiosity</span><h3>Coding</h3><p>Small games and websites. The lesson: break it, then figure out why.</p></article>
+    </div>
+  </section>
+</main>
+<section class="back" id="back"><p>"Thanks for reading. The next issue is already being coded."</p><small>Editor: Shubh · Issue 01</small></section>
+<script>
+  const bar = document.getElementById("bar");
+  bar.innerHTML = Array.from({ length: 34 }, (_, i) => `<i style="width:${[1,2,3,1,2][i % 5]}px;${i % 7 === 3 ? "margin-left:2px" : ""}"></i>`).join("");
+</script>
+</body>
+</html>

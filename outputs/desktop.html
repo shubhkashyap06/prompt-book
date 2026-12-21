@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShubhOS</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;800&family=VT323&display=swap">
+<style>
+  :root { --wall:#1D4E89; --win:#F7F7F5; --title:#0A64D8; --task:#10233F; --acc:#FFC845; --ink:#1B2430; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { font: 15px/1.5 'Nunito Sans', system-ui, sans-serif; color: var(--ink);
+    background: radial-gradient(ellipse at 70% 110%, #3FA34D 0 28%, transparent 28.5%), radial-gradient(ellipse at 20% 120%, #2F8A3D 0 30%, transparent 30.5%), radial-gradient(circle at 80% 20%, rgba(255,255,255,.35) 0 6%, transparent 6.5%), linear-gradient(#5AA7E6, var(--wall)); }
+  .icons { position: absolute; left: 18px; top: 18px; display: grid; gap: 14px; }
+  .icon { width: 92px; padding: 8px 4px; border: 0; background: none; color: #fff; text-align: center; font: 800 13px 'Nunito Sans', sans-serif; text-shadow: 0 1px 3px rgba(0,0,0,.6); border-radius: 8px; cursor: pointer; }
+  .icon:hover, .icon:focus-visible { background: rgba(255,255,255,.18); }
+  .icon svg { display: block; width: 52px; height: 52px; margin: 0 auto 4px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.3)); }
+  .win { position: absolute; width: 380px; background: var(--win); border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,.35); overflow: hidden; display: flex; flex-direction: column; }
+  .win .tb { display: flex; align-items: center; gap: 10px; background: var(--title); color: #fff; padding: 0 6px 0 14px; height: 40px; font-weight: 800; cursor: move; touch-action: none; user-select: none; }
+  .win .tb button { margin-left: auto; width: 32px; height: 28px; border: 0; border-radius: 6px; background: #E5483F; color: #fff; font-weight: 800; cursor: pointer; }
+  .win .bd { padding: 18px; max-height: 60vh; overflow: auto; }
+  .win h2 { margin: 0 0 6px; font-size: 22px; }
+  .files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .files div { text-align: center; font-weight: 800; font-size: 13px; padding: 10px 4px; border-radius: 8px; background: #EAEFF6; }
+  .files svg { width: 40px; height: 40px; display: block; margin: 0 auto 4px; }
+  .play { min-height: 44px; padding: 0 18px; border-radius: 99px; border: 0; background: var(--title); color: #fff; font-weight: 800; cursor: pointer; }
+  .task { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: var(--task); display: flex; align-items: center; gap: 6px; padding: 0 8px; z-index: 9999; }
+  .start { height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: var(--acc); color: var(--ink); font-weight: 800; cursor: pointer; }
+  .tbtns { display: flex; gap: 6px; overflow-x: auto; flex: 1; }
+  .tbtns button { height: 38px; padding: 0 12px; border-radius: 8px; border: 0; background: rgba(255,255,255,.12); color: #fff; font: 800 13px 'Nunito Sans', sans-serif; white-space: nowrap; cursor: pointer; }
+  .clock { color: #fff; font: 26px VT323, monospace; padding: 0 10px; }
+  .menu { position: absolute; left: 8px; bottom: 58px; width: 230px; background: var(--win); border-radius: 10px; box-shadow: 0 20px 40px rgba(0,0,0,.35); padding: 8px; display: none; z-index: 10000; }
+  .menu.on { display: block; }
+  .menu button { display: block; width: 100%; text-align: left; min-height: 42px; padding: 0 12px; border: 0; border-radius: 6px; background: none; font: 800 15px 'Nunito Sans', sans-serif; cursor: pointer; color: var(--ink); }
+  .menu button:hover { background: #E3ECFA; }
+  .off { position: fixed; inset: 0; background: #000; color: #fff; display: none; place-items: center; text-align: center; z-index: 20000; }
+  .off.on { display: grid; }
+  .off p { font: 34px VT323, monospace; margin: 0 0 18px; }
+  @media (max-width: 640px) { .win { left: 0 !important; top: 0 !important; width: 100% !important; height: calc(100% - 52px); border-radius: 0; } .win .tb button { width: 44px; height: 34px; } .icons { grid-template-columns: repeat(3, 92px); } }
+</style>
+</head>
+<body>
+<div class="icons" id="icons"></div>
+<div id="wins"></div>
+<div class="menu" id="menu"></div>
+<div class="task"><button class="start" id="start" aria-expanded="false">Start</button><div class="tbtns" id="tbtns"></div><span class="clock" id="clock"></span></div>
+<div class="off" id="off"><div><p>See you later. — ShubhOS</p><button class="start" id="on">Turn on</button></div></div>
+<script>
+(() => {
+  const ME = { name: "Shubh", cls: "10", hobbies: ["Cricket", "Sketching", "Coding"], dream: "game designer" };
+  const IC = {
+    txt: '<svg viewBox="0 0 52 52"><path d="M10 4h24l10 10v34H10z" fill="#fff" stroke="#1B2430" stroke-width="2"/><path d="M34 4v10h10" fill="#E3ECFA" stroke="#1B2430" stroke-width="2"/><path d="M16 24h20M16 30h20M16 36h14" stroke="#0A64D8" stroke-width="2.5"/></svg>',
+    dir: '<svg viewBox="0 0 52 52"><path d="M4 12h16l4 5h24v27H4z" fill="#FFC845" stroke="#1B2430" stroke-width="2"/></svg>',
+    app: '<svg viewBox="0 0 52 52"><rect x="6" y="6" width="40" height="40" rx="10" fill="#E5483F" stroke="#1B2430" stroke-width="2"/><path d="M18 34l8-16 8 16M21 28h10" stroke="#fff" stroke-width="3" fill="none"/></svg>',
+    mus: '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="20" fill="#7B4FD6" stroke="#1B2430" stroke-width="2"/><path d="M22 34V16l12-3v18" stroke="#fff" stroke-width="3" fill="none"/><circle cx="19" cy="34" r="4" fill="#fff"/><circle cx="31" cy="31" r="4" fill="#fff"/></svg>',
+    bin: '<svg viewBox="0 0 52 52"><path d="M12 14h28l-3 32H15z" fill="#DDE3EA" stroke="#1B2430" stroke-width="2"/><path d="M8 14h36M20 8h12v6" stroke="#1B2430" stroke-width="2" fill="none"/></svg>'
+  };
+  const APPS = [
+    { id: "about", label: "About me.txt", ic: "txt", html: `<h2>Hi, I'm ${ME.name}</h2><p>Class ${ME.cls} student. I like building things you can click on: tiny games, websites, and this fake computer.</p>` },
+    { id: "hob", label: "Hobbies", ic: "dir", html: `<h2>Hobbies</h2><div class="files">${ME.hobbies.map(h => `<div>${IC.txt.replace('viewBox', 'viewBox')}${h}.txt</div>`).join("")}</div>` },
+    { id: "dream", label: "Dream.app", ic: "app", html: `<h2>Dream.app</h2><p>Loading future… <b>${ME.dream}</b> found.</p><p>Plan: learn to code, make lots of tiny games, keep the best one.</p>` },
+    { id: "music", label: "Music", ic: "mus", html: `<h2>Music</h2><p>A short tune made with code.</p><button class="play" data-play>▶ Play</button>` },
+    { id: "trash", label: "Trash", ic: "bin", html: `<h2>Trash</h2><p>Empty. I keep everything.</p>` }
+  ];
+  const icons = document.getElementById("icons"), wins = document.getElementById("wins"), tb = document.getElementById("tbtns"), menu = document.getElementById("menu");
+  let z = 10, open = {};
+  icons.innerHTML = APPS.map(a => `<button class="icon" data-id="${a.id}">${IC[a.ic]}${a.label}</button>`).join("");
+  menu.innerHTML = APPS.map(a => `<button data-id="${a.id}">${a.label}</button>`).join("") + `<button data-off>Shut down</button>`;
+  function focusWin(w) { w.style.zIndex = ++z; }
+  function launch(id) {
+    menu.classList.remove("on");
+    if (open[id]) return focusWin(open[id]);
+    const a = APPS.find(x => x.id === id), n = Object.keys(open).length;
+    const w = document.createElement("section"); w.className = "win"; w.setAttribute("aria-label", a.label);
+    w.style.left = Math.min(140 + n * 36, innerWidth - 400) + "px"; w.style.top = Math.min(40 + n * 32, innerHeight - 320) + "px";
+    w.innerHTML = `<div class="tb">${a.label}<button aria-label="Close ${a.label}">✕</button></div><div class="bd">${a.html}</div>`;
+    wins.appendChild(w); open[id] = w; focusWin(w);
+    w.addEventListener("pointerdown", () => focusWin(w));
+    w.querySelector(".tb button").addEventListener("click", () => { w.remove(); delete open[id]; bar(); });
+    const t = w.querySelector(".tb");
+    t.addEventListener("pointerdown", e => {
+      if (e.target.closest("button") || innerWidth < 640) return;
+      t.setPointerCapture(e.pointerId); const ox = e.clientX - w.offsetLeft, oy = e.clientY - w.offsetTop;
+      const mv = ev => { w.style.left = Math.max(0, Math.min(innerWidth - w.offsetWidth, ev.clientX - ox)) + "px"; w.style.top = Math.max(0, Math.min(innerHeight - 92, ev.clientY - oy)) + "px"; };
+      const up = () => { t.removeEventListener("pointermove", mv); t.removeEventListener("pointerup", up); };
+      t.addEventListener("pointermove", mv); t.addEventListener("pointerup", up);
+    });
+    const pb = w.querySelector("[data-play]"); if (pb) pb.addEventListener("click", tune);
+    bar();
+  }
+  function bar() { tb.innerHTML = Object.keys(open).map(id => `<button data-id="${id}">${APPS.find(a => a.id === id).label}</button>`).join(""); }
+  function tune() {
+    try {
+      const ac = new AudioContext(); const notes = [523, 659, 784, 659, 698, 880, 784];
+      notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.12, ac.currentTime + i * .22); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + i * .22 + .2); o.connect(g).connect(ac.destination); o.start(ac.currentTime + i * .22); o.stop(ac.currentTime + i * .22 + .21); });
+    } catch (e) {}
+  }
+  icons.addEventListener("dblclick", e => { const b = e.target.closest("[data-id]"); if (b) launch(b.dataset.id); });
+  icons.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b && (matchMedia("(pointer: coarse)").matches || e.detail === 0)) launch(b.dataset.id); });
+  tb.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) launch(b.dataset.id); });
+  const start = document.getElementById("start");
+  start.addEventListener("click", () => { const on = menu.classList.toggle("on"); start.setAttribute("aria-expanded", on); });
+  menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.off !== undefined) { menu.classList.remove("on"); document.getElementById("off").classList.add("on"); } else launch(b.dataset.id); });
+  document.getElementById("on").addEventListener("click", () => document.getElementById("off").classList.remove("on"));
+  const clock = document.getElementById("clock"); const tick = () => clock.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); tick(); setInterval(tick, 10000);
+  launch("about");
+})();
+</script>
+</body>
+</html>
