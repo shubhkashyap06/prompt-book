@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My 3D card</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="dots" id="dots"></div>
+
+  <main class="stage" id="stage">
+    <div class="card" id="card" tabindex="0" aria-label="Name card, click to flip">
+      <div class="face front">
+        <div class="shine" id="shine"></div>
+        <div class="avatar" id="initial">A</div>
+        <h1 id="name">Your name</h1>
+        <p id="role"></p>
+        <span class="chip">Tap to flip</span>
+      </div>
+      <div class="face back">
+        <h2>Things I love</h2>
+        <ul id="hobbies"></ul>
+        <p class="goal">Goal: <b id="dream"></b></p>
+      </div>
+    </div>
+  </main>
+
+  <p class="hint">Move your mouse or finger over the card</p>
+  <script src="script.js"></script>
+</body>
+</html>
